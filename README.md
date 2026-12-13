@@ -256,7 +256,7 @@ En production, la baseline n'est posée que si, en plus,
 seulement ; à retirer ensuite). On peut aussi la poser à la main :
 
 ```bash
-npx prisma migrate resolve --applied 0_baseline
+pnpm exec prisma migrate resolve --applied 0_baseline
 ```
 
 En développement : `pnpm prisma:migrate` crée une nouvelle migration.
