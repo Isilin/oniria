@@ -43,3 +43,6 @@ next-env.d.ts
 .env
 # Export PDF : échantillons générés en local (scripts/pdf-samples.mjs)
 /.pdf-samples/
+
+# Client Prisma généré (pnpm prisma:generate)
+/src/generated/

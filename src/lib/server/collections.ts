@@ -19,7 +19,7 @@ import {
   sanitizeFields,
   XP_COLLECTIONS,
 } from '@/lib/sheet/fields';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 import {
   Actor,
   chargeChange,

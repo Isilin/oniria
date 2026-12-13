@@ -1,7 +1,7 @@
 import prisma from '@/lib/db/prisma';
 import { handle, HttpError, readJson, requireAdmin } from '@/lib/server/api';
 import { grantXp, readGrant, readXpState } from '@/lib/server/xp';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 import { NextRequest } from 'next/server';
 
 type Params = { params: Promise<{ id: string }> };

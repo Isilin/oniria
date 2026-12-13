@@ -11,7 +11,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { Whitelist } from '@prisma/client';
+import { Whitelist } from '@/generated/prisma/browser';
 import { FormEvent, useState } from 'react';
 import BusyButton from '../atoms/busy-button';
 import WhitelistDeleteButton from './whitelist-delete-button';

@@ -14,6 +14,7 @@ export default defineConfig({
     ignorePatterns: [
       '.next/**',
       'coverage/**',
+      'src/generated/**',
       'public/**',
       'pnpm-lock.yaml',
       // Écrits à la main, hors formatage (comme avec Prettier).
@@ -30,6 +31,7 @@ export default defineConfig({
     ignorePatterns: [
       '.next/**',
       'coverage/**',
+      'src/generated/**',
       'next-env.d.ts',
       '.impeccable/**',
     ],
@@ -53,6 +55,6 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
   },
 });

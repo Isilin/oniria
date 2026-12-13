@@ -1,11 +1,12 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../src/generated/prisma/client';
 import 'dotenv/config';
+import { directDatabaseUrl } from '../src/lib/db/url';
 import { ensureTestData } from '../src/lib/server/test-data';
 
 /**
  * Personnages fictifs pour tester l'appli (jamais en production).
- * Les catalogues doivent être remplis avant : `yarn prisma:seed`.
+ * Les catalogues doivent être remplis avant : `pnpm prisma:seed`.
  */
 if (process.env.VERCEL_ENV === 'production') {
   console.error('Refusé : pas de données de test en production.');
@@ -13,10 +14,7 @@ if (process.env.VERCEL_ENV === 'production') {
 }
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({
-    connectionString:
-      process.env.POSTGRES_URL_NON_POOLING ?? process.env.POSTGRES_PRISMA_URL,
-  }),
+  adapter: new PrismaPg({ connectionString: directDatabaseUrl() }),
 });
 
 ensureTestData(prisma)

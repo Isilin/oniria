@@ -170,7 +170,7 @@ L'outillage (formatage, lint, types, tests) est [Vite+](https://viteplus.dev) :
 
 ```bash
 pnpm install
-pnpm prisma:generate
+pnpm prisma:generate   # client Prisma dans src/generated/prisma (ignoré par git)
 ```
 
 Créer un fichier `.env` :
@@ -178,6 +178,7 @@ Créer un fichier `.env` :
 ```bash
 POSTGRES_PRISMA_URL=postgresql://user:password@localhost:5432/oniria
 POSTGRES_URL_NON_POOLING=postgresql://user:password@localhost:5432/oniria
+# ou, à la place des deux : DATABASE_URL=postgresql://… (src/lib/db/url.ts)
 AUTH_SECRET=...            # npx auth secret
 AUTH_GOOGLE_ID=...
 AUTH_GOOGLE_SECRET=...
@@ -260,6 +261,13 @@ pnpm exec prisma migrate resolve --applied 0_baseline
 ```
 
 En développement : `pnpm prisma:migrate` crée une nouvelle migration.
+
+Hors de la CLI Prisma (image Docker, à venir), `server/db/migrate.ts` applique
+ces mêmes migrations en tenant `_prisma_migrations` exactement comme
+`prisma migrate deploy` (même verrou, mêmes lignes) ; il refuse une base qui a
+des tables sans historique, ou une migration en échec. Un test le compare à
+`prisma migrate deploy` sur une base vide (PGlite, ou le Postgres de
+`TEST_DATABASE_URL`).
 
 ### Connexion et données de test
 

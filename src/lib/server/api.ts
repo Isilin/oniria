@@ -2,7 +2,7 @@ import { auth } from '@/app/auth';
 import prisma from '@/lib/db/prisma';
 import { contentDisposition } from '@/lib/helpers/download';
 import { ValidationError } from '@/lib/sheet/fields';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 import { NextResponse } from 'next/server';
 import { HttpError } from './errors';
 

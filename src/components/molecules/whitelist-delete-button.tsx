@@ -3,7 +3,7 @@
 import { useWhitelist } from '@/lib/hooks/use-whitelist';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { IconButton, Tooltip } from '@mui/material';
-import { Whitelist } from '@prisma/client';
+import { Whitelist } from '@/generated/prisma/browser';
 import { useState } from 'react';
 import DeleteConfirmation from './_shared/delete-confirmation';
 
