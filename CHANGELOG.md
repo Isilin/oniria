@@ -6,7 +6,7 @@ version, mettre à jour `version` dans `package.json` et ajouter une section
 ici : le tag `vX.Y.Z` et la release GitHub sont créés automatiquement quand
 cette version arrive sur `main` (voir `.github/workflows/release.yml`).
 
-## [1.0.0] - non publiée
+## [1.0.0] - 2026-12-13
 
 Première version complète des fiches de personnages d'Oniria.
 
