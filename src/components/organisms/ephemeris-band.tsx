@@ -25,7 +25,10 @@ import Written from '../atoms/written';
 import MoonGauge from '../molecules/moon-gauge';
 
 type Field =
-  'current_health' | 'current_stability' | 'current_radiance' | 'current_mai';
+  | 'current_health'
+  | 'current_stability'
+  | 'current_radiance'
+  | 'current_mai';
 
 /** Une planète en miniature, pour la bande : le disque et sa couleur. */
 const MiniPlanet = ({ color }: { color: string }) => (

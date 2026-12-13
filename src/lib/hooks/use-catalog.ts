@@ -19,7 +19,9 @@ export const useCatalog = () => {
     const property = await request<Catalog['properties'][number]>(
       'POST',
       '/api/properties',
-      { name },
+      {
+        name,
+      },
     );
     await mutate();
     return property;

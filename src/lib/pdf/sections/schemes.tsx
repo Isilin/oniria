@@ -167,9 +167,9 @@ const SkillNode = ({
         >
           {pdfText(skillLabel(skill))}
           {owned.suffixe ? (
-            <Text style={[s.handCell, { fontSize: 10 }]}>
-              {` ${pdfText(owned.suffixe)}`}
-            </Text>
+            <Text
+              style={[s.handCell, { fontSize: 10 }]}
+            >{` ${pdfText(owned.suffixe)}`}</Text>
           ) : null}
         </Text>
         {lost && <StrikeLine top={6} />}

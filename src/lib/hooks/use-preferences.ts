@@ -18,7 +18,9 @@ export const usePreferences = () => {
   const { data, mutate } = useSWR<Preferences>(
     status === 'authenticated' ? URL : null,
     fetcher,
-    { revalidateOnFocus: false },
+    {
+      revalidateOnFocus: false,
+    },
   );
   const preferences = data ?? {};
 

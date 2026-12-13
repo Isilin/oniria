@@ -6,7 +6,13 @@
 import { TINT_KEYS } from '../tints';
 
 export type FieldType =
-  'string' | 'text' | 'int' | 'boolean' | 'enum' | 'ref' | 'refs';
+  | 'string'
+  | 'text'
+  | 'int'
+  | 'boolean'
+  | 'enum'
+  | 'ref'
+  | 'refs';
 
 export interface FieldSpec {
   type: FieldType;

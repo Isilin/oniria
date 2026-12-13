@@ -163,12 +163,14 @@ sont conservées (« XP reprise » et « Dépenses antérieures »).
 
 ## Développement
 
-Prérequis : Node.js 26, PostgreSQL. Yarn 4 est fourni par le dépôt
-(`.yarn/releases`, déclaré dans `.yarnrc.yml`) : n'importe quel `yarn` installé
-l'utilise automatiquement.
+Prérequis : Node.js 26, PostgreSQL, pnpm (version fixée par `packageManager`
+dans `package.json` ; `npm install --global corepack` puis `corepack enable`).
+L'outillage (formatage, lint, types, tests) est [Vite+](https://viteplus.dev) :
+`vp`, configuré dans `vite.config.ts`.
 
 ```bash
-yarn install
+pnpm install
+pnpm prisma:generate
 ```
 
 Créer un fichier `.env` :
@@ -182,11 +184,11 @@ AUTH_GOOGLE_SECRET=...
 ```
 
 ```bash
-yarn prisma:push   # crée / met à jour les tables
-yarn prisma:seed   # remplit les catalogues de règles
-yarn dev           # http://localhost:3000
-yarn test          # tests des règles et de la validation
-yarn lint
+pnpm prisma:push   # crée / met à jour les tables
+pnpm prisma:seed   # remplit les catalogues de règles
+pnpm dev           # http://localhost:3000
+pnpm test          # tests des règles et de la validation
+pnpm check         # formatage, lint et types
 node scripts/pdf-samples.mjs   # PDF d'exemple dans .pdf-samples/
 ```
 
@@ -203,7 +205,7 @@ interne.
 
 Pour devenir MJ : ajouter son email dans la table `Whitelist`, se connecter une
 première fois, puis passer `role` à `ADMIN` dans la table `users`
-(`yarn prisma:studio`).
+(`pnpm prisma:studio`).
 
 Le React Compiler (`reactCompiler` dans `next.config.mjs`) mémorise les
 composants : un −/+ ne redessine que ce qui change. Il lit dès le rendu les
@@ -257,7 +259,7 @@ seulement ; à retirer ensuite). On peut aussi la poser à la main :
 npx prisma migrate resolve --applied 0_baseline
 ```
 
-En développement : `yarn prisma:migrate` crée une nouvelle migration.
+En développement : `pnpm prisma:migrate` crée une nouvelle migration.
 
 ### Connexion et données de test
 
@@ -268,7 +270,7 @@ validés avec de l'XP à dépenser ; un PNJ resté en création) et une « Table
 test » sont créés. En local :
 
 ```bash
-yarn prisma:seed-test
+pnpm prisma:seed-test
 ```
 
 ## Catalogues de règles
@@ -279,7 +281,7 @@ descriptions et prérequis) sont des catalogues définis dans
 [`prisma/seeds`](prisma/seeds). Pour les créer ou les mettre à jour :
 
 ```bash
-yarn prisma:seed
+pnpm prisma:seed
 ```
 
 Le seed n'utilise que des `upsert` : on peut le relancer sans créer de

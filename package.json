@@ -6,8 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
-    "test": "vitest run",
+    "check": "vp check",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "test": "vp test",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
@@ -28,6 +30,7 @@
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
     "@mui/material-nextjs": "^9.5.0",
+    "@mui/utils": "^9.5.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@react-pdf/renderer": "^4.9.0",
@@ -54,18 +57,21 @@
     "@types/react-dom": "^19.3.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "dotenv": "^18.0.9",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.4.3",
-    "eslint-config-prettier": "^10.1.8",
-    "prettier": "^3.9.10",
     "prisma": "7.10.1",
     "tsx": "^4.23.15",
     "typescript": "5.9.3",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
-  "packageManager": "yarn@4.5.1",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
   "engines": {
     "node": "26.x"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

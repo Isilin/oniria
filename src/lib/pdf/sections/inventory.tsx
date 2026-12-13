@@ -86,7 +86,13 @@ const number = <T,>(
   label: string,
   value: (row: T) => unknown,
   width = 36,
-): Column<T> => ({ label, width, align: 'right', hand: true, value });
+): Column<T> => ({
+  label,
+  width,
+  align: 'right',
+  hand: true,
+  value,
+});
 
 /** Une arme de tir : un bloc, ses quinze valeurs sur deux lignes. */
 const RangeWeapon = ({

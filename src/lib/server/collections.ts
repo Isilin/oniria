@@ -530,7 +530,9 @@ export const strikeItem = async (
         itemId,
         'strike',
         actor,
-        { refund: false },
+        {
+          refund: false,
+        },
       );
     }
 
