@@ -211,7 +211,7 @@ Vercel le sert, toujours sur Neon, et l'image part sur GHCR), la v1.1.1 ne fait 
 prod Vercel vers forge.
 
 **A. Préparer, sans coupure (Isilin, 25 min)**
-1. forge-pg (terminal Coolify, `psql -U postgres`) : rôle `oniria` et base `oniria`, en ICU comme
+1. forge-pg : rôle `oniria_app` et base `oniria`, en ICU comme
    les autres bases :
    `CREATE DATABASE oniria OWNER oniria LOCALE_PROVIDER icu ICU_LOCALE 'en-US' LOCALE 'en_US.utf8'
    TEMPLATE template0;` puis `REVOKE CONNECT ON DATABASE oniria FROM PUBLIC;`.
@@ -231,7 +231,7 @@ prod Vercel vers forge.
    `https://oniria.isilinbn.fr`, variables `DATABASE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
    `ONIRIA_ORIGIN=https://oniria.isilinbn.fr`. Pas encore démarrée.
 2. Copie de Neon dans `oniria`, depuis le terminal de forge-pg : `pg_dump` (format custom,
-   `--no-owner --no-acl`) puis `pg_restore --no-owner --no-acl --role=oniria`. Décomptes de lignes
+   `--no-owner --no-acl`) puis `pg_restore --no-owner --no-acl --role=oniria_app`. Décomptes de lignes
    comparés des deux côtés.
 3. Démarrage : les logs disent « Base à jour » (aucune migration depuis la v1.0.0). Connexion,
    fiches, export PDF sur `oniria.isilinbn.fr`.
