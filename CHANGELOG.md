@@ -6,6 +6,25 @@ version, mettre à jour `version` dans `package.json` et ajouter une section
 ici : le tag `vX.Y.Z` et la release GitHub sont créés automatiquement quand
 cette version arrive sur `main` (voir `.github/workflows/release.yml`).
 
+## [1.1.0] - 2026-12-14
+
+Nouvelle base technique, préparant le déménagement d'Oniria sur
+`oniria.isilinbn.fr`. Rien ne change à l'écran : mêmes pages, mêmes
+adresses, même apparence, mêmes droits.
+
+### Modifié
+
+- L'interface passe de Next.js à Vite et React Router ; le serveur est une
+  API Hono, qui sert aussi les pages avec leurs données.
+- Connexion Google gérée par l'application elle-même : mêmes comptes, même
+  whitelist, et les sessions en cours restent valides.
+- Outillage : pnpm 12, Vite+ 1.10 et Prisma 7.
+
+### Ajouté
+
+- Image Docker de production, vérifiée par la CI contre Postgres 18, et
+  déploiement sur forge (Coolify) à chaque version.
+
 ## [1.0.0] - 2026-12-13
 
 Première version complète des fiches de personnages d'Oniria.
