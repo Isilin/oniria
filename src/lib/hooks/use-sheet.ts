@@ -1,5 +1,3 @@
-'use client';
-
 import { XpAnswer, useXpDialogs } from '@/components/organisms/xp-dialogs';
 import { CharacteristicKey, ComputedSheet, computeSheet } from '@/lib/rules';
 import { activeOnly, lostPointsOf } from '@/lib/rules/lost';
@@ -27,7 +25,7 @@ import {
   createQueue,
   undoneFields,
 } from '@/lib/sheet/sync';
-import { useSession } from 'next-auth/react';
+import { useSession } from '@/lib/auth-client';
 import { useSnackbar } from 'notistack';
 import { useCallback, useMemo } from 'react';
 import useSWR from 'swr';
@@ -61,7 +59,8 @@ export type CollectionItem<K extends CollectionKey> = FullSheet[K][number];
  * aux catalogues (ex. `properties: string[]` pour les propriétés d'une arme).
  */
 export type ItemPatch<K extends CollectionKey> =
-  Partial<CollectionItem<K>> | Record<string, unknown>;
+  | Partial<CollectionItem<K>>
+  | Record<string, unknown>;
 
 /** Paiement envoyé à l'API (`xp`), ou null si l'utilisateur·ice annule. */
 type Paid = { xp?: Record<string, unknown> } | null;

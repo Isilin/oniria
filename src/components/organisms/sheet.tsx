@@ -1,5 +1,3 @@
-'use client';
-
 import useAnchor from '@/lib/hooks/use-anchor';
 import { PointsDraftProvider } from '@/lib/hooks/use-points-draft';
 import { useSheet } from '@/lib/hooks/use-sheet';

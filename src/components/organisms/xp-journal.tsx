@@ -1,5 +1,3 @@
-'use client';
-
 import { FullSheet } from '@/lib/db/sheet';
 import { Amounts, POOLS } from '@/lib/rules/xp';
 import {

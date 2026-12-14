@@ -1,5 +1,3 @@
-'use client';
-
 import { useWhitelist } from '@/lib/hooks/use-whitelist';
 import { CircularProgress, List, Paper, Typography } from '@mui/material';
 import LoadError from '../atoms/load-error';

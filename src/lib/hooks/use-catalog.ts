@@ -1,5 +1,3 @@
-'use client';
-
 import { Catalog } from '@/lib/db/sheet';
 import useSWR from 'swr';
 import fetcher, { request } from '../helpers/swr';
@@ -19,7 +17,9 @@ export const useCatalog = () => {
     const property = await request<Catalog['properties'][number]>(
       'POST',
       '/api/properties',
-      { name },
+      {
+        name,
+      },
     );
     await mutate();
     return property;

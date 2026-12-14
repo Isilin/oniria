@@ -1,5 +1,3 @@
-'use client';
-
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { Typography } from '@mui/material';
 import { ReactNode } from 'react';

@@ -1,8 +1,6 @@
-'use client';
-
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import IconButton from '@mui/material/IconButton';
-import Link from 'next/link';
+import Link from '@/components/atoms/link';
 
 /** Lien « Retour » (un seul élément interactif : pas de bouton dans un lien). */
 const BackButton = ({ href }: { href: string }) => (

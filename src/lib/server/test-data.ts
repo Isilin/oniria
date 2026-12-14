@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma/client';
 import { TEST_ACCOUNTS } from './test-login';
 import { validateSheet } from './xp';
 

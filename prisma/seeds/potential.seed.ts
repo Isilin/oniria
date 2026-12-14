@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../../src/generated/prisma/client';
 
 const seed = async (prisma: PrismaClient) => {
   const element = await prisma.potentialCategory.upsert({

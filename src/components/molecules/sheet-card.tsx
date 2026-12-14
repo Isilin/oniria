@@ -1,10 +1,8 @@
-'use client';
-
 import { SheetListItem } from '@/lib/db/sheet';
 import { tintOf } from '@/lib/tints';
 import { RULES } from '@/theme/theme';
 import { Box, Card, CardActionArea, Chip, Typography } from '@mui/material';
-import Link from 'next/link';
+import Link from '@/components/atoms/link';
 import { CARD_WIDTH } from '../atoms/card-row';
 import Portrait from '../atoms/portrait';
 
@@ -27,7 +25,7 @@ const SheetCard = ({ sheet, userVisible }: Props) => {
 
   return (
     <Card sx={{ '--tint': tint.day, width: CARD_WIDTH }}>
-      {/* Un vrai lien : Next précharge la page de la fiche. */}
+      {/* Un vrai lien : ouvrable dans un nouvel onglet. */}
       <CardActionArea
         component={Link}
         href={`/sheet/${sheet.id}`}

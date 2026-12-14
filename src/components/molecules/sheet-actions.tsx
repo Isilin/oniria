@@ -1,10 +1,8 @@
-'use client';
-
 import { useDownload } from '@/lib/hooks/use-download';
 import { useSheet } from '@/lib/hooks/use-sheet';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import PdfIcon from '@mui/icons-material/PictureAsPdfOutlined';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from 'react-router';
 import { useSnackbar } from 'notistack';
 import { useState } from 'react';
 import { useSWRConfig } from 'swr';
@@ -16,7 +14,7 @@ import MoreActions, { MoreAction } from './_shared/more-actions';
  * toutes les fiches), la suppression pour qui peut la modifier.
  */
 const SheetActions = ({ id }: { id: string }) => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { mutate } = useSWRConfig();
   const { sheet, canEdit, deleteSheet } = useSheet(id);
   const { enqueueSnackbar } = useSnackbar();
@@ -31,7 +29,7 @@ const SheetActions = ({ id }: { id: string }) => {
         variant: 'info',
       });
       await mutate('/api/sheets');
-      router.push('/');
+      void navigate('/');
     }
   };
 

@@ -1,5 +1,3 @@
-'use client';
-
 import { Box, Tooltip, Typography } from '@mui/material';
 import { SxProps, Theme } from '@mui/material/styles';
 import { EASE_PEN, MOTION } from '@/theme/theme';

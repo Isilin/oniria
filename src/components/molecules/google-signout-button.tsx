@@ -1,7 +1,5 @@
-'use client';
-
 import { Avatar, Button, Typography } from '@mui/material';
-import { signOut, useSession } from 'next-auth/react';
+import { signOut, useSession } from '@/lib/auth-client';
 
 const GoogleSignoutButton = () => {
   const handleClick = () => {

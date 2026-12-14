@@ -12,12 +12,9 @@ node_modules/
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
-
 # production
-/build
+/dist/
+/dist-server/
 
 # System Files
 .DS_Store
@@ -28,7 +25,6 @@ Thumbs.db
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # IDE - VSCode
 *.code-workspace
@@ -43,3 +39,6 @@ next-env.d.ts
 .env
 # Export PDF : échantillons générés en local (scripts/pdf-samples.mjs)
 /.pdf-samples/
+
+# Client Prisma généré (pnpm prisma:generate)
+/src/generated/

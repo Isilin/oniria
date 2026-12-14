@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   allocate,
   buildLedger,
@@ -119,11 +119,17 @@ describe('coûts', () => {
 describe('répartition', () => {
   it("paie avec la catégorie propre d'abord, Vivre en dernier", () => {
     expect(suggestSplit(30, 'body', { feel: 20, learn: 50, live: 50 })).toEqual(
-      { split: { feel: 20, learn: 0, live: 10 }, missing: 0 },
+      {
+        split: { feel: 20, learn: 0, live: 10 },
+        missing: 0,
+      },
     );
     expect(
       suggestSplit(30, 'spirit', { feel: 50, learn: 20, live: 50 }),
-    ).toEqual({ split: { feel: 0, learn: 20, live: 10 }, missing: 0 });
+    ).toEqual({
+      split: { feel: 0, learn: 20, live: 10 },
+      missing: 0,
+    });
     expect(suggestSplit(20, 'soul', { feel: 5, learn: 10, live: 100 })).toEqual(
       {
         split: { feel: 5, learn: 10, live: 5 },

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { noteImageUrls, parseNotes } from './markdown';
 
 const text = (t: string, marks = {}) => ({ type: 'text', text: t, ...marks });

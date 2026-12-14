@@ -712,9 +712,7 @@ export const spyreeChange = (
   target: id ? spyreeTarget(id) : undefined,
   scope: 'spyree',
   delta: spyreeCost(to) - spyreeCost(from),
-  label: `Spyrée : ${name} ${value(from) ? toRoman(from) : '∅'} → ${
-    value(to) ? toRoman(to) : '∅'
-  }`,
+  label: `Spyrée : ${name} ${value(from) ? toRoman(from) : '∅'} → ${value(to) ? toRoman(to) : '∅'}`,
 });
 
 /** Listes dont les éléments coûtent (ou rendent) de l'XP. */
@@ -755,9 +753,7 @@ export const itemChange = (
     const name = named ? ` « ${named} »` : '';
     return {
       ...change,
-      label: `Corpus : aspect${name} ${verb} (${count} → ${
-        removing ? count - 1 : count + 1
-      })`,
+      label: `Corpus : aspect${name} ${verb} (${count} → ${removing ? count - 1 : count + 1})`,
     };
   }
   if (collection === 'spyree') {

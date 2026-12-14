@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { defineConfig } from 'prisma/config';
+import { directDatabaseUrl } from './src/lib/db/url';
 
 /**
  * Configuration de la CLI Prisma (migrations, seed, studio).
@@ -13,7 +14,6 @@ export default defineConfig({
   },
   datasource: {
     // Connexion directe (sans pooler), nécessaire aux migrations.
-    url:
-      process.env.POSTGRES_URL_NON_POOLING ?? process.env.POSTGRES_PRISMA_URL,
+    url: directDatabaseUrl(),
   },
 });

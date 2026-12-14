@@ -1,5 +1,3 @@
-'use client';
-
 import { ButtonProps } from '@mui/material';
 import { useState } from 'react';
 import BusyButton from './busy-button';

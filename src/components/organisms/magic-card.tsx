@@ -1,5 +1,3 @@
-'use client';
-
 import Box from '@mui/material/Box';
 import SectionCard from '../molecules/section-card';
 import SheetCollection from './sheet-collection';

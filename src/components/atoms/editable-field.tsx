@@ -1,5 +1,3 @@
-'use client';
-
 import EditIcon from '@mui/icons-material/Edit';
 import { STRING_MAX, TEXT_MAX } from '@/lib/sheet/fields';
 import { MEDIA, MOTION } from '@/theme/theme';

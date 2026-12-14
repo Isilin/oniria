@@ -14,8 +14,8 @@ const out = path.join(root, '.pdf-samples');
 const result = spawnSync(
   process.execPath,
   [
-    path.join(root, '.yarn/releases/yarn-4.5.1.cjs'),
-    'vitest',
+    path.join(root, 'node_modules/vite-plus/bin/vp'),
+    'test',
     'run',
     'src/lib/pdf/render.test.ts',
   ],

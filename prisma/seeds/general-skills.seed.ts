@@ -1,4 +1,8 @@
-import { PrismaClient, SkillDegree, SkillType } from '@prisma/client';
+import {
+  PrismaClient,
+  SkillDegree,
+  SkillType,
+} from '../../src/generated/prisma/client';
 
 const seed = async (prisma: PrismaClient) => {
   const graphism = await prisma.skill.upsert({

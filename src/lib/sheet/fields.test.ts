@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   COLLECTIONS,
   INT_LIMIT,
@@ -62,7 +62,10 @@ describe('bornes des champs', () => {
   it('retire les espaces autour des champs courts, pas des textes', () => {
     expect(
       sanitizeFields(SHEET_FIELDS, { name: '  Lyse  ', notes: '  # Carnet\n' }),
-    ).toEqual({ name: 'Lyse', notes: '  # Carnet\n' });
+    ).toEqual({
+      name: 'Lyse',
+      notes: '  # Carnet\n',
+    });
     expect(sanitizeFields(SHEET_FIELDS, { aspect: '   ' })).toEqual({
       aspect: null,
     });
@@ -74,7 +77,9 @@ describe('bornes des champs', () => {
     ).toThrow(ValidationError);
     expect(
       sanitizeFields(SHEET_FIELDS, { name: 'a'.repeat(STRING_MAX) }),
-    ).toEqual({ name: 'a'.repeat(STRING_MAX) });
+    ).toEqual({
+      name: 'a'.repeat(STRING_MAX),
+    });
     expect(() =>
       sanitizeFields(SHEET_FIELDS, { notes: 'a'.repeat(TEXT_MAX + 1) }),
     ).toThrow(ValidationError);

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { colosse, corwin, empty, heavy, lyse, team } from './fixtures';
 import { sum } from '@/lib/rules/xp';
 import { type ImageLoader, normalizeImage } from './images';

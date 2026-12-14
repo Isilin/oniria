@@ -1,38 +1,18 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@prisma/client';
 import 'dotenv/config';
-import fs from 'fs';
-import path from 'path';
-
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({
-    connectionString:
-      process.env.POSTGRES_URL_NON_POOLING ?? process.env.POSTGRES_PRISMA_URL,
-  }),
-});
+import { PrismaClient } from '../src/generated/prisma/client';
+import { directDatabaseUrl } from '../src/lib/db/url';
+import { seedCatalog } from './seeds';
 
 /**
- * Remplit les catalogues de règles (types de Corpus, potentiels,
- * compétences). Chaque seed utilise des upsert : on peut le relancer sans
- * créer de doublons ni toucher aux fiches.
+ * Remplit les catalogues de règles. Lancé par `prisma db seed` (Vercel, dev)
+ * et, dans l'image, comme commande ponctuelle.
  */
-async function main() {
-  const seedsPath = path.join(__dirname, 'seeds');
-  const files = fs
-    .readdirSync(seedsPath)
-    .filter((file) => file.endsWith('.seed.ts'))
-    .sort();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: directDatabaseUrl() }),
+});
 
-  // Séquentiel : chaque fichier attend la fin du précédent.
-  for (const file of files) {
-    const { default: seedFn } = require(path.join(seedsPath, file));
-    await seedFn(prisma);
-    console.log(`✔ ${file}`);
-  }
-}
-
-main()
+seedCatalog(prisma)
   .then(async () => {
     await prisma.$disconnect();
   })

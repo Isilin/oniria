@@ -1,5 +1,3 @@
-'use client';
-
 import RestoreIcon from '@mui/icons-material/SettingsBackupRestore';
 import {
   Box,

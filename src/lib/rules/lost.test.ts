@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   activeOnly,
   addLostPoints,
@@ -26,7 +26,9 @@ describe('points rayés', () => {
   it('lit seulement les entiers positifs des caractéristiques connues', () => {
     expect(
       lostPointsOf({ strength: 5, will: 0, ego: -2, agility: 1.5, magie: 3 }),
-    ).toEqual({ strength: 5 });
+    ).toEqual({
+      strength: 5,
+    });
     expect(lostPointsOf(null)).toEqual({});
     expect(lostPointsOf([5])).toEqual({});
     expect(lostPointsOf('5')).toEqual({});

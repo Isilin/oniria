@@ -1,6 +1,4 @@
-'use client';
-
-import { useSession } from 'next-auth/react';
+import { useSession } from '@/lib/auth-client';
 import GoogleSigninButton from '../molecules/google-signin-button';
 import GoogleSignoutButton from '../molecules/google-signout-button';
 import TestLoginButtons from '../molecules/test-login-buttons';

@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 import { HttpError } from './errors';
 
 /** Une adresse en double devient un message que le MJ comprend. */

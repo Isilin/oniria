@@ -1,6 +1,6 @@
 import { characteristicValues } from '@/lib/rules';
 import { ALL_SCOPES } from '@/lib/rules/xp';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   armorTypeLabel,
   corpusStatLabel,

@@ -1,5 +1,3 @@
-'use client';
-
 import { useTeams } from '@/lib/hooks/use-team';
 import { CircularProgress, Container, Typography } from '@mui/material';
 import CardRow from '../atoms/card-row';

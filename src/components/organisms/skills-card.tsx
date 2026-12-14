@@ -1,5 +1,3 @@
-'use client';
-
 import { CatalogSkill } from '@/lib/db/sheet';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { CollectionItem, useSheet } from '@/lib/hooks/use-sheet';

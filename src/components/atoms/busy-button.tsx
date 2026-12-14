@@ -1,5 +1,3 @@
-'use client';
-
 import Box from '@mui/material/Box';
 import Button, { ButtonProps } from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
