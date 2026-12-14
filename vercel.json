@@ -10,8 +10,8 @@
   "fluid": true,
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "/api/server?__path=:path*"
+      "source": "/api/:apiPath*",
+      "destination": "/api/server?__path=:apiPath*"
     },
     {
       "source": "/((?!api/|assets/).*)",
