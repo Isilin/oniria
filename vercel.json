@@ -4,9 +4,7 @@
   "installCommand": "corepack enable pnpm && pnpm install --frozen-lockfile",
   "buildCommand": "node scripts/vercel-build.mjs",
   "outputDirectory": "dist",
-  "regions": [
-    "fra1"
-  ],
+  "regions": ["fra1"],
   "fluid": true,
   "rewrites": [
     {
