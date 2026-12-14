@@ -203,23 +203,51 @@ paquets `@fontsource`, dont le PDF lit les polices sur le disque. Le seed est em
 posé avec `GITHUB_TOKEN` ne déclencherait aucun workflow. La CI lance `vp check` sans
 `--deny-warnings` (49 avertissements existants).
 
-## Phase 6 — Bascule sur forge (environ 1 h, avec Isilin)
+## Phase 6 — Bascule sur forge (environ 1 h 30, avec Isilin)
 
-1. Isilin :
-   - crée la base `oniria` et son rôle dans forge-pg ;
-   - crée l'app Coolify (`DATABASE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
-     `ONIRIA_ORIGIN=https://oniria.isilinbn.fr`, `DB_MIGRATE=1`) ;
-   - ajoute les secrets `COOLIFY_*` sur GitHub ;
-   - ajoute l'URI de callback dans Google Cloud Console ;
-   - crée l'enregistrement DNS.
-2. Dump complet de la prod Vercel (v1.0.0), restauré dans la base `oniria`. On compare les
-   décomptes de lignes.
-3. Release v1.1.0 (`CHANGELOG.md`, PR `develop` → `main`, tag) → « Deploy prod ». Aucune
-   migration en attente : la base est déjà à jour.
-4. Prod Vercel → redirection vers `oniria.isilinbn.fr`, comme knx.
+L'image n'existe sur GHCR qu'après une release : « Deploy prod » ne peut être lancé à la main
+qu'une fois le workflow sur `main`. D'où deux releases : la v1.1.0 publie le nouveau code (la prod
+Vercel le sert, toujours sur Neon, et l'image part sur GHCR), la v1.1.1 ne fait que rediriger la
+prod Vercel vers forge.
+
+**A. Préparer, sans coupure (Isilin, 25 min)**
+1. forge-pg (terminal Coolify, `psql -U postgres`) : rôle `oniria` et base `oniria`, en ICU comme
+   les autres bases :
+   `CREATE DATABASE oniria OWNER oniria LOCALE_PROVIDER icu ICU_LOCALE 'en-US' LOCALE 'en_US.utf8'
+   TEMPLATE template0;` puis `REVOKE CONNECT ON DATABASE oniria FROM PUBLIC;`.
+2. DNS : `oniria.isilinbn.fr` vers le VPS, comme `knx.isilinbn.fr`.
+3. Google Cloud Console : URI de redirection `https://oniria.isilinbn.fr/api/auth/callback/google`.
+4. GitHub : secrets `COOLIFY_URL` et `COOLIFY_TOKEN`. **Pas encore `COOLIFY_APP_UUID`** : sans lui,
+   la release pousse l'image sans déployer.
+
+**B. Release v1.1.0**
+1. Fusion de la PR #15 dans `develop`.
+2. PR de release `develop` → `main` (version, `CHANGELOG.md`), fusionnée par Isilin : tag `v1.1.0`,
+   image `ghcr.io/isilin/oniria:v1.1.0` et `:latest`, prod Vercel sur le nouveau code.
+3. Vérifier la prod Vercel (connexion, une fiche, export PDF).
+
+**C. Répétition sur forge (Isilin guidée, 30 min)**
+1. App Coolify : image `ghcr.io/isilin/oniria:latest`, port 3000, domaine
+   `https://oniria.isilinbn.fr`, variables `DATABASE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
+   `ONIRIA_ORIGIN=https://oniria.isilinbn.fr`. Pas encore démarrée.
+2. Copie de Neon dans `oniria`, depuis le terminal de forge-pg : `pg_dump` (format custom,
+   `--no-owner --no-acl`) puis `pg_restore --no-owner --no-acl --role=oniria`. Décomptes de lignes
+   comparés des deux côtés.
+3. Démarrage : les logs disent « Base à jour » (aucune migration depuis la v1.0.0). Connexion,
+   fiches, export PDF sur `oniria.isilinbn.fr`.
+
+**D. Bascule (15 min)**
+1. App Coolify arrêtée, base `oniria` recréée, copie finale de Neon, décomptes comparés, app
+   redémarrée.
+2. Release v1.1.1 : `vercel.json` redirige `oniria.isilin-team.vercel.app` vers
+   `oniria.isilinbn.fr` (redirection limitée à cet hôte, comme knx : les aperçus restent servis).
+3. Décomptes et dernière date de modification des fiches recomparés : si Neon a bougé entre la
+   copie et la redirection, on recopie.
+4. Secret `COOLIFY_APP_UUID` : les releases suivantes déploient sur forge.
 
 **Fini quand** : un ancien joueur se connecte et retrouve ses fiches, l'export PDF marche,
-l'ancienne URL redirige, et la sauvegarde B2 inclut `oniria`.
+l'ancienne URL redirige, et la sauvegarde B2 inclut `oniria`. La base Neon n'est supprimée
+qu'avec l'accord d'Isilin.
 
 ---
 
