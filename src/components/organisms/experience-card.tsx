@@ -1,5 +1,3 @@
-'use client';
-
 import { useSheet } from '@/lib/hooks/use-sheet';
 import {
   ALL_SCOPES,

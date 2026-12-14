@@ -1,5 +1,3 @@
-'use client';
-
 import { CollectionItem, ItemPatch, useSheet } from '@/lib/hooks/use-sheet';
 import { CollectionKey } from '@/lib/sheet/fields';
 import { ReactNode } from 'react';

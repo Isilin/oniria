@@ -1,4 +1,4 @@
-import { Prisma } from '@/generated/prisma/client';
+import type { Prisma } from '@/generated/prisma/client';
 
 /** Champs publics d'un·e utilisateur·ice (pas d'email ni de rôle). */
 export const PUBLIC_USER_SELECT = {

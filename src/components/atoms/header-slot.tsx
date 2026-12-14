@@ -1,5 +1,3 @@
-'use client';
-
 import { PropsWithChildren, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 

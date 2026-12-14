@@ -1,5 +1,3 @@
-'use client';
-
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { CHARACTERISTIC_BY_KEY, FACULTIES, FACULTY_COLUMNS } from '@/lib/rules';
 import { MEDIA, RULES } from '@/theme/theme';

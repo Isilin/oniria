@@ -1,5 +1,3 @@
-'use client';
-
 import { initialOf } from '@/lib/helpers/initial';
 import { Box, SxProps, Theme } from '@mui/material';
 import { useState } from 'react';

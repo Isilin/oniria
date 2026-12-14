@@ -6,22 +6,15 @@ import { hyphenate } from './text';
  * Les trois écritures du carnet, embarquées dans le PDF : la main (Caveat),
  * la machine à écrire (Courier Prime, romain seulement) et le tampon
  * (Special Elite). Fichiers statiques par graisse, sous-ensemble latin, lus
- * sur le disque : Vercel les embarque avec la fonction (next.config.mjs,
- * `outputFileTracingIncludes`).
+ * sur le disque : Vercel les embarque avec la fonction (vercel.json,
+ * `includeFiles`).
  */
 export const HAND = 'Caveat';
 export const TYPE = 'Courier Prime';
 export const STAMP = 'Special Elite';
 
 const file = (pkg: string, name: string) =>
-  path.join(
-    /* turbopackIgnore: true */ process.cwd(),
-    'node_modules',
-    '@fontsource',
-    pkg,
-    'files',
-    name,
-  );
+  path.join(process.cwd(), 'node_modules', '@fontsource', pkg, 'files', name);
 
 let registered = false;
 

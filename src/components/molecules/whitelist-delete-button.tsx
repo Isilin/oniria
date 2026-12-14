@@ -1,5 +1,3 @@
-'use client';
-
 import { useWhitelist } from '@/lib/hooks/use-whitelist';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { IconButton, Tooltip } from '@mui/material';

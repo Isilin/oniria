@@ -1,5 +1,3 @@
-'use client';
-
 import { Amounts, zero } from '@/lib/rules/xp';
 import { STRING_MAX } from '@/lib/sheet/fields';
 import { Box, Chip, DialogContentText, TextField } from '@mui/material';

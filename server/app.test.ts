@@ -623,6 +623,28 @@ describe('pages', () => {
     });
   });
 
+  it('/api/page-data : mêmes données et mêmes gardes, pour la navigation', async () => {
+    const page = async (path: string, as?: string) => {
+      const res = await call(
+        `/api/page-data?path=${encodeURIComponent(path)}`,
+        { as },
+      );
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('Cache-Control')).toMatch(/no-store/);
+      return res.json();
+    };
+    const { id } = await sheetOf(JOUEUSE);
+    expect(await page(`/sheet/${id}`)).toEqual({ redirect: '/' });
+    expect(await page('/team', JOUEUR)).toEqual({ redirect: '/' });
+    const sheet = await page(`/sheet/${id}`, JOUEUR);
+    expect(sheet.session.user.id).toBe(JOUEUR);
+    expect(sheet.fallback[`/api/sheets/${id}`].id).toBe(id);
+    expect(await page('/sheet/inconnue', JOUEUR)).toMatchObject({
+      notFound: true,
+    });
+    expect(await page('/nulle-part')).toMatchObject({ notFound: true });
+  });
+
   it('les données ne peuvent pas fermer la balise <script>', async () => {
     const { injectPageData } = await import('./feature/pages/pages');
     const html = injectPageData(INDEX_HTML, {

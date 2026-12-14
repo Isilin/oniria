@@ -1,5 +1,3 @@
-'use client';
-
 import AddIcon from '@mui/icons-material/Add';
 import Card from '@mui/material/Card';
 import CardActionArea from '@mui/material/CardActionArea';

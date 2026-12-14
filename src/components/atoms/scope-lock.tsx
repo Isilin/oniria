@@ -1,5 +1,3 @@
-'use client';
-
 import LockIcon from '@mui/icons-material/LockOutlined';
 import LockOpenIcon from '@mui/icons-material/LockOpenOutlined';
 import Tooltip from '@mui/material/Tooltip';

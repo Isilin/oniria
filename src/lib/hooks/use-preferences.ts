@@ -1,6 +1,4 @@
-'use client';
-
-import { useSession } from 'next-auth/react';
+import { useSession } from '@/lib/auth-client';
 import useSWR from 'swr';
 import fetcher, { request } from '../helpers/swr';
 import { Preferences, SectionKey } from '../preferences';

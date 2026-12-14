@@ -4,8 +4,8 @@ Application de gestion des fiches de personnages et des tables de jeu pour le
 JdR **Oniria**. Elle reprend les règles du tableur de référence
 « Lunes d'Oniria - Fiches de personnages » (onglet _Modèle_).
 
-Stack : Node.js 26, Next.js 16 (App Router), React 19 avec React Compiler,
-MUI 9, Prisma 7 + PostgreSQL, Auth.js v5 (Google), SWR.
+Stack : Node.js 26, React 19 avec React Compiler, Vite (React Router), MUI 9,
+SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
 
 ## Fonctionnalités
 
@@ -179,7 +179,6 @@ Créer un fichier `.env` :
 POSTGRES_PRISMA_URL=postgresql://user:password@localhost:5432/oniria
 POSTGRES_URL_NON_POOLING=postgresql://user:password@localhost:5432/oniria
 # ou, à la place des deux : DATABASE_URL=postgresql://… (src/lib/db/url.ts)
-AUTH_SECRET=...            # npx auth secret
 AUTH_GOOGLE_ID=...
 AUTH_GOOGLE_SECRET=...
 ```
@@ -187,7 +186,8 @@ AUTH_GOOGLE_SECRET=...
 ```bash
 pnpm prisma:push   # crée / met à jour les tables
 pnpm prisma:seed   # remplit les catalogues de règles
-pnpm dev           # http://localhost:3000
+pnpm dev:api       # l'API (Hono), port 3001
+pnpm dev           # le front (Vite), http://localhost:3000, /api vers l'API
 pnpm test          # tests des règles et de la validation
 pnpm check         # formatage, lint et types
 node scripts/pdf-samples.mjs   # PDF d'exemple dans .pdf-samples/
@@ -197,10 +197,10 @@ L'export PDF se relit sur des fiches fictives (`src/lib/pdf/fixtures.ts`) :
 `node scripts/pdf-samples.mjs` les compose, avec la table de test, dans
 `.pdf-samples/` (ignoré par git). Les composants du PDF n'ont ni état ni
 hook et commencent par `'use no memo';` : react-pdf a sa propre copie de
-React (paquet externe, `serverExternalPackages`), où les mémos du React
+React (paquet externe, `deps.neverBundle` de `vite.config.ts`), où les mémos du React
 Compiler planteraient. Les polices viennent des paquets `@fontsource`,
 lues sur le disque et embarquées avec la fonction
-(`outputFileTracingIncludes`). Le portrait et les images des notes sont
+(`includeFiles` dans `vercel.json`). Le portrait et les images des notes sont
 lus par le serveur : `src/lib/pdf/safe-fetch.ts` refuse toute adresse
 interne.
 
@@ -208,7 +208,7 @@ Pour devenir MJ : ajouter son email dans la table `Whitelist`, se connecter une
 première fois, puis passer `role` à `ADMIN` dans la table `users`
 (`pnpm prisma:studio`).
 
-Le React Compiler (`reactCompiler` dans `next.config.mjs`) mémorise les
+Le React Compiler (`reactCompilerPreset` dans `vite.config.ts`) mémorise les
 composants : un −/+ ne redessine que ce qui change. Il lit dès le rendu les
 valeurs qu'un gestionnaire d'événement utilise. Comme `strictNullChecks` est
 désactivé, TypeScript ne signale pas une valeur qui peut être nulle : dans un
@@ -281,17 +281,23 @@ test » sont créés. En local :
 pnpm prisma:seed-test
 ```
 
-### Serveur Hono (migration vers forge, en cours)
+### Serveur Hono
 
-`server/` contient le futur serveur de production : l'API sous `/api` (les
-mêmes routes, réponses et droits que `src/app/api`), la connexion Google
+`server/` contient le serveur : l'API sous `/api`, la connexion Google
 (Arctic, sur les tables et le cookie d'Auth.js) et les pages (index.html avec
-la session et les données de la page). Il remplacera Next une fois le front
-passé sur Vite. En attendant :
+la session et les données de la page, `server/feature/pages`). Le front
+(`src/main.tsx`, React Router) lit ces données ; à chaque navigation, il les
+redemande à `/api/page-data`, avec les mêmes redirections.
 
 ```bash
-pnpm dev:api   # PORT (3000 par défaut), DATABASE_URL, AUTH_GOOGLE_ID/SECRET
+pnpm build && pnpm build:server   # dist/ (front) et dist-server/ (serveur)
+pnpm start                        # PORT (3000), DATABASE_URL, AUTH_GOOGLE_ID/SECRET
 ```
+
+Sur Vercel, l'API est une seule fonction (`api/server.js`, qui charge
+`dist-server/vercel.js`) : `vercel.json` y réécrit `/api/*` et sert
+`index.html` tel quel pour les pages, qui demandent alors leurs données à
+`/api/page-data`.
 
 Variables propres au serveur : `ONIRIA_ORIGIN` (origine publique, pour
 l'URL de retour de Google ; sinon celle de la requête), `DB_MIGRATE=1`

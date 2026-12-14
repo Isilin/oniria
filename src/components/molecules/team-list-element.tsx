@@ -1,8 +1,6 @@
-'use client';
-
 import { TeamSummary } from '@/lib/hooks/use-team';
 import { Card, CardActionArea, CardContent, Typography } from '@mui/material';
-import Link from 'next/link';
+import Link from '@/components/atoms/link';
 import { CARD_WIDTH } from '../atoms/card-row';
 
 interface Props {

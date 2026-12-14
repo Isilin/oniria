@@ -1,5 +1,3 @@
-'use client';
-
 import { CatalogPotential } from '@/lib/db/sheet';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useSheet } from '@/lib/hooks/use-sheet';

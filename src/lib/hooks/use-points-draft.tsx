@@ -1,5 +1,3 @@
-'use client';
-
 import { CharacteristicKey } from '@/lib/rules';
 import {
   createContext,

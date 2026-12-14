@@ -1,5 +1,3 @@
-'use client';
-
 import { useWhitelist } from '@/lib/hooks/use-whitelist';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import {

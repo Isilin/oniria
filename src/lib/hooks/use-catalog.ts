@@ -1,5 +1,3 @@
-'use client';
-
 import { Catalog } from '@/lib/db/sheet';
 import useSWR from 'swr';
 import fetcher, { request } from '../helpers/swr';

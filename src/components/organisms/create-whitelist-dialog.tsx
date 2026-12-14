@@ -1,5 +1,3 @@
-'use client';
-
 import { useWhitelist } from '@/lib/hooks/use-whitelist';
 import DialogContentText from '@mui/material/DialogContentText';
 import TextField from '@mui/material/TextField';

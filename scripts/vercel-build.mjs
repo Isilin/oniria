@@ -170,4 +170,5 @@ if (process.env.SEED_CATALOG === 'true') {
   run('pnpm exec prisma db seed');
 }
 
-run('pnpm exec next build');
+run('pnpm exec vp build');
+run('pnpm exec vp pack');

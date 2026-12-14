@@ -1,5 +1,3 @@
-'use client';
-
 import { useState } from 'react';
 import CreateTeamDialog from '../organisms/create-team-dialog';
 import AddCard from './add-card';

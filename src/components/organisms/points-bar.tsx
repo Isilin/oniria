@@ -1,5 +1,3 @@
-'use client';
-
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { CHARACTERISTIC_BY_KEY } from '@/lib/rules';
 import { SCOPE_BY_KEY, Scope } from '@/lib/rules/xp';

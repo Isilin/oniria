@@ -1,9 +1,7 @@
-'use client';
-
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import Link from '@/components/atoms/link';
+import { useLocation } from 'react-router';
 import { Fleuron, MoonPhases } from '../atoms/ornaments';
 import ThemeSwitch from '../molecules/theme-switch';
 
@@ -14,7 +12,7 @@ import ThemeSwitch from '../molecules/theme-switch';
  */
 const Header = () => {
   // L'accueil porte déjà ONIRIA en grand : le bandeau n'en garde que la frise.
-  const home = usePathname() === '/';
+  const home = useLocation().pathname === '/';
   return (
     <Box
       component="header"

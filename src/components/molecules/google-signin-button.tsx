@@ -1,8 +1,6 @@
-'use client';
-
 import GoogleIcon from '@mui/icons-material/Google';
 import { Typography } from '@mui/material';
-import { signIn } from 'next-auth/react';
+import { signIn } from '@/lib/auth-client';
 import LoadingButton from '../atoms/loading-button';
 
 const GoogleSigninButton = () => (

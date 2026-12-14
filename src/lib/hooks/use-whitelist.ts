@@ -1,5 +1,3 @@
-'use client';
-
 import { Whitelist } from '@/generated/prisma/browser';
 import { useSnackbar } from 'notistack';
 import useSWR from 'swr';

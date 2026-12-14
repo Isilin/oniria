@@ -1,5 +1,3 @@
-'use client';
-
 import { FullSheet } from '@/lib/db/sheet';
 import { useSheet } from '@/lib/hooks/use-sheet';
 import {

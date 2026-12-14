@@ -1,5 +1,3 @@
-'use client';
-
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { Alert, Box, Typography } from '@mui/material';
 import SectionCard from '../molecules/section-card';

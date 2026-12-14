@@ -1,5 +1,3 @@
-'use client';
-
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import type { Density, ThemeMode } from '@/lib/preferences';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -13,7 +11,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useColorScheme } from '@mui/material/styles';
-import { useSession } from 'next-auth/react';
+import { useSession } from '@/lib/auth-client';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 
