@@ -77,7 +77,11 @@ export default defineConfig({
   // (aperçus), avec leurs dépendances. Restent à part : react-pdf (sa propre
   // copie de React) et sharp (binaire natif).
   pack: {
-    entry: { node: 'server/node.ts', vercel: 'server/vercel.ts' },
+    entry: {
+      node: 'server/node.ts',
+      vercel: 'server/vercel.ts',
+      seed: 'prisma/seed.ts',
+    },
     outDir: 'dist-server',
     platform: 'node',
     format: 'esm',
