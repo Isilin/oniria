@@ -196,6 +196,13 @@ pouvant plus les servir.
 **Fini quand** : la CI passe sur la PR, l'image locale répond sur `/api/health`, et un aperçu
 Vercel fonctionne avec la connexion de test.
 
+**Réalisé** (841f955, 7549158) : image Debian slim plutôt qu'Alpine (le binaire de `sharp`
+installé au build est celui de glibc), 470 Mo. Son `node_modules` (60 Mo) contient aussi les trois
+paquets `@fontsource`, dont le PDF lit les polices sur le disque. Le seed est empaqueté
+(`node dist-server/seed.js`). `release.yml` appelle `deploy-prod.yml` après chaque release : un tag
+posé avec `GITHUB_TOKEN` ne déclencherait aucun workflow. La CI lance `vp check` sans
+`--deny-warnings` (49 avertissements existants).
+
 ## Phase 6 — Bascule sur forge (environ 1 h, avec Isilin)
 
 1. Isilin :
