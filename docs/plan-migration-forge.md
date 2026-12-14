@@ -171,6 +171,16 @@ par fonctionnalité et l'export PDF d'une fiche de test.
 **Fini quand** : `vp check` et `vp build` passent, et la parité visuelle est vérifiée (voir plus
 bas).
 
+**Réalisé** (6e63e45) : chaque page attend ses données comme avec Next (loader de React Router,
+données injectées au premier affichage puis `/api/page-data`, mêmes redirections et 404).
+Parité vérifiée en local, sur la même base, entre Next (762b273) et Vite : géométrie, polices,
+couleurs et textes de chaque élément identiques (accueil, fiche sur ses cinq onglets, `/team`,
+`/team/:id`, `/whitelist`, 404, `?error=AccessDenied`, MJ et joueuse, sombre et clair).
+Seul écart mesuré : 0,01 px en moyenne par élément (fichiers de police Google contre
+@fontsource). Les tsconfig restent un seul fichier (séparation reportée : rien ne change à
+l'exécution). Les aperçus Vercel (point 4 de la phase 5) sont faits dès cette phase, Next ne
+pouvant plus les servir.
+
 ## Phase 5 — Image, CI, aperçus (2 à 3 h)
 
 1. `Dockerfile` sur le modèle de knx. L'image finale contient `dist/`, `dist-server/`,
