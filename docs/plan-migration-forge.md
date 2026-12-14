@@ -190,7 +190,7 @@ Vercel fonctionne avec la connexion de test.
 
 1. Isilin :
    - crée la base `oniria` et son rôle dans forge-pg ;
-   - crée l'app Coolify (`DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
+   - crée l'app Coolify (`DATABASE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
      `ONIRIA_ORIGIN=https://oniria.isilinbn.fr`, `DB_MIGRATE=1`) ;
    - ajoute les secrets `COOLIFY_*` sur GitHub ;
    - ajoute l'URI de callback dans Google Cloud Console ;

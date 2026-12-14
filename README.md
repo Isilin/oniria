@@ -281,6 +281,23 @@ test » sont créés. En local :
 pnpm prisma:seed-test
 ```
 
+### Serveur Hono (migration vers forge, en cours)
+
+`server/` contient le futur serveur de production : l'API sous `/api` (les
+mêmes routes, réponses et droits que `src/app/api`), la connexion Google
+(Arctic, sur les tables et le cookie d'Auth.js) et les pages (index.html avec
+la session et les données de la page). Il remplacera Next une fois le front
+passé sur Vite. En attendant :
+
+```bash
+pnpm dev:api   # PORT (3000 par défaut), DATABASE_URL, AUTH_GOOGLE_ID/SECRET
+```
+
+Variables propres au serveur : `ONIRIA_ORIGIN` (origine publique, pour
+l'URL de retour de Google ; sinon celle de la requête), `DB_MIGRATE=1`
+(applique les migrations au démarrage), `STATIC_ROOT` (front construit,
+`./dist`).
+
 ## Catalogues de règles
 
 Les types de Corpus, les potentiels de la Spyrée (catégorie › type ›
