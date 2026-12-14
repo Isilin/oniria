@@ -4,7 +4,9 @@
   "installCommand": "corepack enable pnpm && pnpm install --frozen-lockfile",
   "buildCommand": "node scripts/vercel-build.mjs",
   "outputDirectory": "dist",
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "fluid": true,
   "rewrites": [
     {
@@ -18,7 +20,7 @@
   ],
   "functions": {
     "api/server.js": {
-      "includeFiles": "node_modules/@fontsource/{caveat,courier-prime,special-elite}/files/*-latin-*-normal.woff"
+      "includeFiles": "{node_modules/@fontsource/{caveat,courier-prime,special-elite}/files/*-latin-*-normal.woff,node_modules/.pnpm/pdfkit@*/node_modules/pdfkit/js/{standard-fonts,data}/**}"
     }
   },
   "headers": [
