@@ -249,6 +249,18 @@ prod Vercel vers forge.
 l'ancienne URL redirige, et la sauvegarde B2 inclut `oniria`. La base Neon n'est supprimée
 qu'avec l'accord d'Isilin.
 
+**Réalisé** (2026-12-14 et 15) : v1.1.0 puis v1.1.1, copie finale de Neon après la redirection
+(décomptes identiques sur les 31 tables), `oniria` ajoutée à la sauvegarde B2 de forge-pg,
+secrets `COOLIFY_*` en place. Deux écarts au déroulé :
+- le healthcheck de Coolify remplace celui de l'image et n'appelle que `curl` ou `wget` :
+  `wget` ajouté à l'image (#20) ;
+- entre l'arrêt de l'app et son redémarrage, environ 5 h 45 au lieu de 5 min (le jeton Coolify
+  temporaire avait expiré entre-temps) : l'ancienne adresse redirigeait vers une page 503. Aucune
+  donnée perdue, Neon ne recevant plus d'écritures.
+
+Dernier dump de Neon : `/root/oniria-backups/` sur forge (root seulement). La base Neon n'est
+supprimée qu'avec l'accord d'Isilin.
+
 ---
 
 ## Vérification
