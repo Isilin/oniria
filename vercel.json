@@ -4,8 +4,23 @@
   "installCommand": "corepack enable pnpm && pnpm install --frozen-lockfile",
   "buildCommand": "node scripts/vercel-build.mjs",
   "outputDirectory": "dist",
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "fluid": true,
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "oniria.isilin-team.vercel.app"
+        }
+      ],
+      "destination": "https://oniria.isilinbn.fr/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:apiPath*",
