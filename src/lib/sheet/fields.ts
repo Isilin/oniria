@@ -20,6 +20,8 @@ export interface FieldSpec {
   values?: readonly string[];
   /** Longueur maximale d'un champ `string` ou `text`, si autre que l'usuelle. */
   max?: number;
+  /** Entier gardé en positif : « -5 » (comme dans les tableaux du MJ) donne 5. */
+  abs?: boolean;
 }
 
 /**
@@ -39,6 +41,8 @@ export type FieldSpecs = Record<string, FieldSpec>;
 const string: FieldSpec = { type: 'string' };
 const text: FieldSpec = { type: 'text' };
 const int: FieldSpec = { type: 'int' };
+/** Encombrement en % : un malus, toujours compté en positif. */
+const bulk: FieldSpec = { type: 'int', abs: true };
 const boolean: FieldSpec = { type: 'boolean' };
 const ref: FieldSpec = { type: 'ref' };
 /** Liste d'identifiants d'un catalogue (ex. propriétés d'une arme). */
@@ -136,7 +140,7 @@ export const COLLECTIONS = {
       current_protection: int,
       index: int,
       type: { type: 'enum', values: ARMOR_TYPES },
-      bulk: int,
+      bulk,
       solidity: int,
       ...prerequisite,
       properties: refs,
@@ -150,7 +154,7 @@ export const COLLECTIONS = {
       name: string,
       damage: int,
       extend: int,
-      bulk: int,
+      bulk,
       solidity: int,
       ...prerequisite,
       properties: refs,
@@ -170,7 +174,7 @@ export const COLLECTIONS = {
       low_range: int,
       medium_range: int,
       long_range: int,
-      bulk: int,
+      bulk,
       solidity: int,
       ...prerequisite,
       properties: refs,
@@ -233,7 +237,7 @@ const coerce = (key: string, spec: FieldSpec, value: unknown) => {
       if (Math.abs(number) > INT_LIMIT) {
         throw new ValidationError(`« ${key} »\u00a0: nombre trop grand.`);
       }
-      return Math.trunc(number);
+      return spec.abs ? Math.abs(Math.trunc(number)) : Math.trunc(number);
     }
     case 'boolean':
       return value === true || value === 'true';

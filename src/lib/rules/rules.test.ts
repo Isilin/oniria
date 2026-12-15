@@ -6,6 +6,9 @@ import {
   computeSheet,
   FacultyKey,
   formatFaculty,
+  formatInitiative,
+  hasOeuvre,
+  qualityWarning,
   meetsPrerequisite,
   SheetInput,
   toRoman,
@@ -16,10 +19,14 @@ import {
  * « Lunes d'Oniria - Fiches de personnages ».
  */
 
+/** Le tableur n'applique pas le malus d'encombrement : on compare le brut. */
 const facultiesOf = (sheet: SheetInput) => {
   const computed = computeSheet(sheet);
   return Object.fromEntries(
-    Object.entries(computed.faculties).map(([k, v]) => [k, formatFaculty(v)]),
+    Object.entries(computed.faculties).map(([k, v]) => [
+      k,
+      formatFaculty({ ...v, value: v.raw }),
+    ]),
   ) as Record<FacultyKey, string>;
 };
 
@@ -74,6 +81,7 @@ describe('Érèbe', () => {
       deadlyBlow: '30',
       parade: '45',
       dodge: '40',
+      throw: '50',
       discretion: '50',
       care: '90',
       reflexion: '80',
@@ -211,6 +219,7 @@ describe('Genlar', () => {
       deadlyBlow: '50 / +1',
       parade: '75',
       dodge: '75',
+      throw: '100',
       discretion: '100',
       care: '100',
       reflexion: '120 / +3',
@@ -287,6 +296,7 @@ describe('Yrsa', () => {
       deadlyBlow: '80',
       parade: '130 / +3',
       dodge: '105 / +3',
+      throw: '95 / +3',
       discretion: '125 / +3',
       care: '60',
       reflexion: '50',
@@ -381,5 +391,73 @@ describe('utilitaires', () => {
     expect(meetsPrerequisite(values, null, null)).toBe(true);
     expect(meetsPrerequisite(values, 'Vigueur', 30)).toBe(false);
     expect(meetsPrerequisite(values, 'For', 40)).toBe(true);
+  });
+});
+
+describe('mécanismes du conflit', () => {
+  const fighter: SheetInput = {
+    strength: 40,
+    agility: 50,
+    vivacity: 45,
+    perception: 30,
+    concentration: 35,
+  };
+
+  it('calcule le Jet : Agilité + min(Agilité, Perception)', () => {
+    expect(computeSheet(fighter).faculties.throw).toMatchObject({
+      value: 80,
+      raw: 80,
+      bulkMalus: 0,
+    });
+  });
+
+  it("déduit l'encombrement du Coup subtil, de l'Esquive, du Jet et de la Discrétion", () => {
+    const computed = computeSheet({
+      ...fighter,
+      armors: [{ equipped: true, protection: 6, bulk: 10 }],
+      // Saisi « -5 » comme dans les tableaux du MJ : compté en positif.
+      meleeWeapons: [{ equipped: true, bulk: -5 }],
+      rangeWeapons: [{ equipped: false, bulk: 20 }],
+    });
+    expect(computed.bulk).toBe(15);
+    for (const key of ['subtleBlow', 'dodge', 'throw', 'discretion'] as const) {
+      const f = computed.faculties[key];
+      expect(f.bulkMalus).toBe(15);
+      expect(f.value).toBe(f.raw - 15);
+    }
+    expect(computed.faculties.directBlow.bulkMalus).toBe(0);
+    expect(computed.faculties.parade.value).toBe(computed.faculties.parade.raw);
+  });
+
+  it("donne l'initiative d'engagement et de mêlée de chaque arme portée", () => {
+    const computed = computeSheet({
+      ...fighter,
+      meleeWeapons: [
+        { name: 'Épée longue', equipped: true, extend: 2 },
+        { name: 'Dague', equipped: true, extend: 0 },
+        { name: 'Pique', equipped: false, extend: 4 },
+      ],
+    });
+    expect(computed.initiative).toBe(4);
+    expect(computed.weaponInitiatives).toEqual([
+      { name: 'Épée longue', engagement: 6, melee: 2 },
+      { name: 'Dague', engagement: 4, melee: 4 },
+    ]);
+    expect(formatInitiative(computed)).toBe('4 (eng. 6)');
+    expect(formatInitiative(computeSheet(fighter))).toBe('4');
+  });
+});
+
+describe('qualité des œuvres', () => {
+  it('avertit au-delà de 60 sans maîtrise Œuvre active', () => {
+    const owned = [{ lostAt: null, skill: { name: 'Œuvre [Sculpture]' } }];
+    const struck = [
+      { lostAt: '2026-12-01', skill: { name: 'Œuvre [Sculpture]' } },
+    ];
+    expect(hasOeuvre(owned)).toBe(true);
+    expect(hasOeuvre(struck)).toBe(false);
+    expect(qualityWarning(60, false)).toBeNull();
+    expect(qualityWarning(61, false)).toMatch(/Œuvre/);
+    expect(qualityWarning(90, true)).toBeNull();
   });
 });

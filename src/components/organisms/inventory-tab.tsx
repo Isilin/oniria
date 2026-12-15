@@ -1,6 +1,7 @@
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useNotifyError } from '@/lib/hooks/use-notify-error';
 import { useSheet } from '@/lib/hooks/use-sheet';
+import { hasOeuvre, qualityWarning } from '@/lib/rules';
 import {
   ARMOR_TYPE_OPTIONS,
   PREREQUISITE_STAT_OPTIONS,
@@ -193,7 +194,8 @@ const Prerequisite = ({
 };
 
 const InventoryTab = ({ id }: { id: string }) => {
-  const { computed, updateItem } = useSheet(id);
+  const { sheet, computed, updateItem } = useSheet(id);
+  const oeuvre = hasOeuvre(sheet?.skills ?? []);
 
   const propertiesColumn = (
     collection: EquipmentCollection,
@@ -246,6 +248,7 @@ const InventoryTab = ({ id }: { id: string }) => {
     key: 'quality',
     label: 'Qualité',
     type: 'number',
+    warning: (row) => qualityWarning(row.quality as number | null, oeuvre),
   };
 
   return (

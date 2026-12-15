@@ -1,6 +1,7 @@
 'use no memo';
 
 import { Link, Text, View } from '@react-pdf/renderer';
+import { formatInitiative } from '@/lib/rules';
 import { formatAmounts, xpListChip } from '@/lib/sheet/display';
 import { type SheetModel, sheetName } from '../model';
 import { Chip, SectionHeading } from '../primitives';
@@ -92,7 +93,9 @@ const MemberRow = ({ model }: { model: SheetModel }) => {
       <View style={cell(4)}>
         <Gauge current={sheet.current_mai} max={c.mai} />
       </View>
-      <Text style={[s.body, { fontSize: 8 }, cell(5)]}>{c.initiative}</Text>
+      <Text style={[s.body, { fontSize: 8 }, cell(5)]}>
+        {formatInitiative(c)}
+      </Text>
       <Text style={[s.body, { fontSize: 8 }, cell(6)]}>
         {c.protection.max ? `${c.protection.current}/${c.protection.max}` : '-'}
       </Text>

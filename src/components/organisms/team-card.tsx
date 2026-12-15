@@ -2,7 +2,12 @@ import { FullSheet } from '@/lib/db/sheet';
 import { useDownload } from '@/lib/hooks/use-download';
 import { useSheets } from '@/lib/hooks/use-sheet';
 import { useTeam } from '@/lib/hooks/use-team';
-import { computeSheet, FACULTIES, formatFaculty } from '@/lib/rules';
+import {
+  computeSheet,
+  FACULTIES,
+  formatFaculty,
+  formatInitiative,
+} from '@/lib/rules';
 import { ALL_SCOPES, unlockedScopes, xpSummary } from '@/lib/rules/xp';
 import { formatAmounts, xpListChip } from '@/lib/sheet/display';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
@@ -92,7 +97,7 @@ const MemberRow = ({
       <TableCell>
         {sheet.current_mai ?? c.mai}/{c.mai}
       </TableCell>
-      <TableCell>{c.initiative}</TableCell>
+      <TableCell>{formatInitiative(c)}</TableCell>
       <TableCell>
         {c.protection.max ? `${c.protection.current}/${c.protection.max}` : '-'}
       </TableCell>

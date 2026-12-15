@@ -147,6 +147,7 @@ export type FacultyKey =
   | 'deadlyBlow'
   | 'parade'
   | 'dodge'
+  | 'throw'
   | 'discretion'
   | 'care'
   | 'reflexion'
@@ -228,11 +229,22 @@ export const FACULTIES: Faculty[] = [
       'Pas chassé sur la droite, un genou à terre au bon moment, le petit bond arrière ou juste un mouvement de tête, cette manoeuvre rassemble toutes les actions défensives qui n’impliquent pas un rapport de forces, mais s’attachent à l’éviter. Comptant sur la liberté de ses mouvements, le personnage applique évidemment à son potentiel de réussite ses malus d’encombrement.',
   },
   {
+    key: 'throw',
+    label: 'Jet',
+    column: 'flesh',
+    major: 'agility',
+    minor: 'perception',
+    description:
+      'Un couteau de lancer, une grenade à concussion, le tabouret du comptoir ou une épée à deux mains (?), cette manoeuvre rassemble toutes les actions où le personnage lance un truc manuellement vers son adversaire ou le décor. Comptant sur la fluidité du geste, le personnage applique donc à son potentiel de réussite ses malus d’encombrement.',
+  },
+  {
     key: 'discretion',
     label: 'Discrétion',
     column: 'flesh',
     major: 'agility',
     minor: 'concentration',
+    description:
+      'Comptant sur la liberté de ses mouvements, le personnage applique à son potentiel de réussite ses malus d’encombrement (que la maîtrise Furtivité : Leurres permet d’éviter).',
   },
   {
     key: 'care',
@@ -369,8 +381,14 @@ export interface TraitInput extends StrikableInput {
 }
 
 export interface EquipmentInput extends StrikableInput {
+  name?: string | null;
   equipped?: boolean | null;
   bulk?: number | null;
+}
+
+export interface MeleeWeaponInput extends EquipmentInput {
+  /** Allonge : s'ajoute à l'initiative d'engagement, se retranche en mêlée. */
+  extend?: number | null;
 }
 
 export interface ArmorInput extends EquipmentInput {
@@ -382,7 +400,7 @@ export type SheetInput = Partial<Record<CharacteristicKey, number | null>> & {
   corpus?: CorpusInput[];
   traits?: TraitInput[];
   armors?: ArmorInput[];
-  meleeWeapons?: EquipmentInput[];
+  meleeWeapons?: MeleeWeaponInput[];
   rangeWeapons?: EquipmentInput[];
 };
 
@@ -469,9 +487,25 @@ export const parseCorpusEffect = (
   return stat ? { stat, bonus: Number(match[2]) } : null;
 };
 
+/**
+ * Facultés qui comptent sur la liberté des mouvements : le malus
+ * d'encombrement s'y applique (Mécanismes du conflit ; Discrétion d'après la
+ * maîtrise Furtivité : Leurres).
+ */
+export const BULK_FACULTIES: ReadonlySet<FacultyKey> = new Set([
+  'subtleBlow',
+  'dodge',
+  'throw',
+  'discretion',
+]);
+
 export interface FacultyValue {
-  /** Potentiel : majeur + min(majeur, mineur). */
+  /** Potentiel, malus d'encombrement déduit. */
   value: number;
+  /** Potentiel sans malus : majeur + min(majeur, mineur). */
+  raw: number;
+  /** Malus d'encombrement déduit (en points de pourcentage). */
+  bulkMalus: number;
   /** Marge offerte : (majeur au-delà de 50) / 5 + bonus du Corpus. */
   margin: number;
 }
@@ -480,15 +514,53 @@ export const facultyValue = (
   faculty: Faculty,
   values: CharacteristicValues,
   corpus?: CorpusInput[],
+  bulk = 0,
 ): FacultyValue => {
   const major = values[faculty.major];
   const minor = values[faculty.minor];
+  const raw = major + Math.min(major, minor);
+  const bulkMalus = BULK_FACULTIES.has(faculty.key) ? Math.min(bulk, raw) : 0;
   return {
-    value: major + Math.min(major, minor),
+    value: raw - bulkMalus,
+    raw,
+    bulkMalus,
     margin:
       Math.trunc((Math.max(major, 50) - 50) / 5) +
       corpusBonus(corpus, faculty.major),
   };
+};
+
+/**
+ * Qualité d'un objet au-delà de laquelle il faut une maîtrise « Œuvre »
+ * (Art/Artisanat : Œuvre, compétences générales du MJ).
+ */
+export const QUALITY_WITHOUT_OEUVRE = 60;
+
+/** Une maîtrise Œuvre active parmi les compétences acquises. */
+export const hasOeuvre = (
+  skills: { lostAt?: Date | string | null; skill?: { name: string } | null }[],
+) => skills.some((s) => !s.lostAt && s.skill?.name.startsWith('Œuvre'));
+
+/** Avertissement (non bloquant) sur la qualité d'un objet, ou rien. */
+export const qualityWarning = (
+  quality: number | null | undefined,
+  oeuvre: boolean,
+) =>
+  !oeuvre && n(quality) > QUALITY_WITHOUT_OEUVRE
+    ? `Qualité au-delà de ${QUALITY_WITHOUT_OEUVRE} : il faut une maîtrise Œuvre.`
+    : null;
+
+/**
+ * L'initiative pour une vue d'ensemble : « 4 », ou « 4 (eng. 6) » avec la
+ * meilleure initiative d'engagement des armes de mêlée portées.
+ */
+export const formatInitiative = ({
+  initiative,
+  weaponInitiatives,
+}: Pick<ComputedSheet, 'initiative' | 'weaponInitiatives'>) => {
+  if (!weaponInitiatives.length) return `${initiative}`;
+  const best = Math.max(...weaponInitiatives.map((w) => w.engagement));
+  return `${initiative} (eng. ${best})`;
 };
 
 export const formatFaculty = ({ value, margin }: FacultyValue) =>
@@ -504,6 +576,11 @@ export interface ComputedSheet {
   mai: number;
   damage: number;
   initiative: number;
+  /**
+   * Initiative de chaque arme de mêlée portée : engagement (initiative +
+   * allonge) et mêlée (initiative − allonge).
+   */
+  weaponInitiatives: { name: string; engagement: number; melee: number }[];
   impact: number;
   impulsion: number;
   conduction: number;
@@ -538,17 +615,21 @@ export const computeSheet = (sheet: SheetInput): ComputedSheet => {
     ]),
   ) as Record<GroupKey, number>;
 
-  const faculties = Object.fromEntries(
-    FACULTIES.map((f) => [f.key, facultyValue(f, values, sheet.corpus)]),
-  ) as Record<FacultyKey, FacultyValue>;
-
   // Un équipement rayé n'est plus porté, un trait rayé ne compte plus.
   const equippedArmors = active(sheet.armors).filter((a) => a.equipped);
+  const equippedMelee = active(sheet.meleeWeapons).filter((w) => w.equipped);
   const equipped = [
     ...equippedArmors,
-    ...active(sheet.meleeWeapons).filter((w) => w.equipped),
+    ...equippedMelee,
     ...active(sheet.rangeWeapons).filter((w) => w.equipped),
   ];
+  // L'encombrement est un malus : toujours compté en positif.
+  const bulk = equipped.reduce((sum, e) => sum + Math.abs(n(e.bulk)), 0);
+  const initiative = Math.trunc(values.vivacity / 10);
+
+  const faculties = Object.fromEntries(
+    FACULTIES.map((f) => [f.key, facultyValue(f, values, sheet.corpus, bulk)]),
+  ) as Record<FacultyKey, FacultyValue>;
 
   return {
     values,
@@ -558,7 +639,12 @@ export const computeSheet = (sheet: SheetInput): ComputedSheet => {
     faculties,
     mai: Math.trunc(groups.soul / 10),
     damage: Math.trunc(values.strength / 10) - 5,
-    initiative: Math.trunc(values.vivacity / 10),
+    initiative,
+    weaponInitiatives: equippedMelee.map((w) => ({
+      name: w.name?.trim() || 'Arme',
+      engagement: initiative + n(w.extend),
+      melee: initiative - n(w.extend),
+    })),
     impact: Math.trunc(values.thinking / 10),
     impulsion: Math.trunc(values.perception / 10),
     conduction: Math.trunc(values.concentration / 10),
@@ -576,7 +662,7 @@ export const computeSheet = (sheet: SheetInput): ComputedSheet => {
       ),
       max: equippedArmors.reduce((sum, a) => sum + n(a.protection), 0),
     },
-    bulk: equipped.reduce((sum, e) => sum + n(e.bulk), 0),
+    bulk,
     inbornTraitsBalance: active(sheet.traits)
       .filter((t) => t.inborn)
       .reduce((sum, t) => sum + n(t.balance), 0),
