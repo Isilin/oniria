@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 
+import prisma from '@/lib/db/prisma';
 import { directDatabaseUrl } from '@/lib/db/url';
 
+import { seedCodeCatalog } from '../prisma/seeds';
 import { createApp } from './app';
 import { migrateDatabase } from './db/migrate';
 import { makeLiveDeps } from './live';
@@ -13,7 +15,9 @@ import { makeLiveDeps } from './live';
 /**
  * Serveur Node du conteneur (forge) : l'API sous /api, le front construit
  * (dist/) et ses pages. DB_MIGRATE=1 applique les migrations en attente
- * avant de servir (image Docker) ; ailleurs, rien n'est migré ici.
+ * avant de servir (image Docker) ; ailleurs, rien n'est migré ici. DB_SEED=1
+ * rejoue ensuite les catalogues que possède le code (prisma/seeds) : ceux de
+ * la version déployée, sans toucher aux fiches ni à l'équipement du MJ.
  */
 const PORT = Number(process.env.PORT ?? 3000);
 const STATIC_ROOT = process.env.STATIC_ROOT ?? './dist';
@@ -34,6 +38,11 @@ const main = async () => {
         ? `Migrations appliquées : ${applied.join(', ')}`
         : 'Base à jour',
     );
+  }
+
+  if (process.env.DB_SEED === '1') {
+    await seedCodeCatalog(prisma, () => {});
+    console.log('Catalogues à jour');
   }
 
   // index.html du build, lu une fois ; null tant que le front n'est pas construit.

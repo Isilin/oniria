@@ -33,8 +33,10 @@ export default defineConfig({
       'src/generated/**',
       'public/**',
       'pnpm-lock.yaml',
-      // Écrits à la main, hors formatage (comme avec Prettier).
+      // Écrits par release-please à chaque version.
       'CHANGELOG.md',
+      '.release-please-manifest.json',
+      // Écrits à la main, hors formatage (comme avec Prettier).
       'README.md',
       'DESIGN.md',
       'PRODUCT.md',

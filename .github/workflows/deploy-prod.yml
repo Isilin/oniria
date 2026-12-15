@@ -4,7 +4,7 @@ name: Deploy prod
 # pousse sur GHCR, puis demande à Coolify de la tirer et de redémarrer l'app
 # (oniria.isilinbn.fr).
 #
-# - Appelé par release.yml après chaque release (ref = le nouveau tag).
+# - Appelé par release-please.yml après chaque release (ref = le nouveau tag).
 # - Lancé à la main pour déployer ou revenir en arrière : Actions > Deploy prod
 #   > Run workflow, avec un tag (v1.1.0) ou une branche (develop, pour la
 #   répétition avant la bascule).
@@ -39,7 +39,7 @@ jobs:
       packages: write
     steps:
       - name: Checkout ${{ inputs.ref }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
 

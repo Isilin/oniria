@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "bootstrap-sha": "67d114b11b87ff6507d50b0b108b35d699b6fea7",
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "package-name": "oniria"
+    }
+  }
+}
