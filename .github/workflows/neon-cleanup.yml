@@ -1,0 +1,54 @@
+name: 'Neon preview cleanup'
+
+# L'intégration Neon de Vercel donne à chaque aperçu sa propre branche de base
+# (preview/<branche git>) et ne la supprime jamais : une fois le projet plein,
+# tout nouvel aperçu échoue avec « Resource provisioning failed ». Ce workflow
+# supprime la branche Neon d'une branche Git dès sa suppression (GitHub le fait
+# après chaque fusion), et un passage hebdomadaire rattrape les oubliées.
+#
+# Il faut le secret NEON_API_KEY et la variable NEON_PROJECT_ID ; sans eux, le
+# job ne fait qu'avertir.
+on:
+  delete:
+  schedule:
+    - cron: '0 5 * * 1' # le lundi, 05:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Seulement lister ce que le passage supprimerait'
+        type: boolean
+        default: true
+
+concurrency:
+  group: neon-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.event_name != 'delete' || github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      GH_TOKEN: ${{ github.token }}
+      # Par l'environnement, jamais collé dans le script : un nom de branche
+      # vient de l'utilisateur.
+      DELETED_BRANCH: ${{ github.event.ref }}
+      DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Delete the database branches of deleted Git branches
+        run: |
+          if [ -z "$NEON_API_KEY" ] || [ -z "$NEON_PROJECT_ID" ]; then
+            echo "::warning::NEON_API_KEY secret or NEON_PROJECT_ID variable missing: nothing cleaned."
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = delete ]; then
+            bash scripts/neon-preview-cleanup.sh "$DELETED_BRANCH"
+          else
+            bash scripts/neon-preview-cleanup.sh --sweep
+          fi
