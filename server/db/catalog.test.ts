@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { PrismaClient } from '@/generated/prisma/client';
 import { checkCatalog } from '../../prisma/seeds/skills/catalog';
 import { SKILL_CATALOG } from '../../prisma/seeds/skills.seed';
-import { seedCatalog } from '../../prisma/seeds';
+import { seedCatalog, seedCodeCatalog } from '../../prisma/seeds';
 import {
   EQUIPMENT_MODELS,
   PROPERTIES,
@@ -220,6 +220,29 @@ describe('catalogue du MJ', { timeout: 180_000 }, () => {
       protection: 32,
       bulk: 60,
     });
+  });
+
+  it('le seed du démarrage laisse l’équipement du MJ tel qu’il l’a modifié', async () => {
+    const [removed, edited] = await prisma.equipmentModel.findMany({
+      orderBy: { id: 'asc' },
+      take: 2,
+    });
+    await prisma.equipmentModel.delete({ where: { id: removed.id } });
+    await prisma.equipmentModel.update({
+      where: { id: edited.id },
+      data: { name: `${edited.name} (MJ)` },
+    });
+    const before = await snapshot();
+
+    await seedCodeCatalog(prisma, () => {});
+
+    expect(await snapshot()).toEqual(before);
+    expect(
+      await prisma.equipmentModel.findUnique({ where: { id: removed.id } }),
+    ).toBeNull();
+    expect(
+      await prisma.equipmentModel.count({ where: { name: removed.name } }),
+    ).toBe(0);
   });
 
   it('chaque modèle d’équipement passe la validation de l’API', () => {

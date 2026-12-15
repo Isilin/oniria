@@ -232,15 +232,31 @@ gestionnaire, la tester avant de lire ses champs (`if (!value) return;` avant
   vers B2. L'ancienne adresse `oniria.isilin-team.vercel.app` redirige vers
   celle-ci (`redirects` dans `vercel.json`).
 - **Image** : construite par GitHub Actions, jamais sur le serveur ; au démarrage
-  elle applique les migrations en attente (`DB_MIGRATE=1`). Catalogues de règles à
-  la demande : `docker exec <conteneur> node dist-server/seed.js`.
+  elle applique les migrations en attente (`DB_MIGRATE=1`), puis rejoue les
+  catalogues que possède le code : types de Corpus, potentiels, compétences
+  (`DB_SEED=1`, des upserts, relançables). Le catalogue d'équipement n'en fait pas
+  partie : le MJ le modifie dans l'appli. Pour le remplir dans une base vide :
+  `docker exec <conteneur> node dist-server/seed.js`.
 - **Variables Coolify** : `DATABASE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`
   (client OAuth « prod »), `ONIRIA_ORIGIN=https://oniria.isilinbn.fr`.
-- **Versions** : fusionner `develop` dans `main` avec une nouvelle version dans
-  `package.json` et `CHANGELOG.md` : `release.yml` pose le tag, puis
-  `deploy-prod.yml` pousse `ghcr.io/isilin/oniria` et redéploie sur Coolify.
-  « Deploy prod » se lance aussi à la main avec un tag (retour arrière) ou une
-  branche. Secrets : `COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_APP_UUID`.
+- **Branches** : gitflow. Les PR visent `develop` et y sont fusionnées en squash ;
+  `main` ne reçoit que les versions publiées, et seul le workflow de release y
+  écrit. Aucune PR ne ramène `main` dans `develop`. Correctif urgent : une PR
+  `fix:` vers `develop`, puis la PR de release.
+- **Titres de PR** : le titre devient le message du commit, il donne la version
+  et la ligne du CHANGELOG. C'est un commit conventionnel en anglais
+  (`feat: …`, `fix: …`, `perf: …`, `feat!: …` pour un changement cassant),
+  vérifié par `pr-title.yml`. `chore:`, `ci:`, `docs:`, `test:`, `refactor:` et
+  `build:` n'apparaissent pas dans le CHANGELOG.
+- **Versions** : release-please tient une PR de release ouverte sur `develop`
+  (`release-please.yml`, `release-please-config.json`,
+  `.release-please-manifest.json`). La fusionner pose le tag `vX.Y.Z` et la
+  release GitHub, avance `main` sur ce commit, puis `deploy-prod.yml` pousse
+  `ghcr.io/isilin/oniria` et redéploie sur Coolify. Release-please ne tourne que
+  si la variable de dépôt `RELEASES_ENABLED` vaut `true`. « Deploy prod » se lance
+  aussi à la main avec un tag (retour arrière) ou une branche. Les migrations ne
+  vont qu'en avant : elles doivent rester compatibles avec la version précédente.
+  Secrets : `COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_APP_UUID`.
 - **CI** : [`ci.yml`](.github/workflows/ci.yml) lance `vp check`, `vp test`,
   `vp build` et `vp pack`, puis teste l'image sans base et contre un Postgres 18.
 

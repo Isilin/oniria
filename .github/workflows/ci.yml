@@ -1,8 +1,11 @@
 name: CI
 
+# Sur chaque PR, et sur develop une fois fusionnée : la PR de release,
+# ouverte avec GITHUB_TOKEN, ne déclenche aucun workflow de PR. main ne
+# reçoit que des commits déjà vérifiés sur develop.
 on:
   push:
-    branches: [main, develop]
+    branches: [develop]
   pull_request:
 
 permissions:
@@ -17,7 +20,7 @@ jobs:
     name: Format, lint, types, tests, build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
@@ -47,7 +50,7 @@ jobs:
     name: Production image
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: docker/setup-buildx-action@v4
 
@@ -66,6 +69,7 @@ jobs:
           docker run -d --name app -p 3000:3000 \
             -e DATABASE_URL=postgres://ci:ci@127.0.0.1:9/ci \
             -e DB_MIGRATE=0 \
+            -e DB_SEED=0 \
             oniria:ci
           for _ in $(seq 1 30); do
             curl -s -o /dev/null http://127.0.0.1:3000/api/health && break
@@ -79,8 +83,9 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/assets/missing.js)" = 404
 
       # Postgres 18 préparé comme forge-pg : un rôle applicatif propriétaire de
-      # sa base, sans superutilisateur. Le conteneur migre au démarrage
-      # (DB_MIGRATE=1 dans l'image, comme sur forge), puis sert.
+      # sa base, sans superutilisateur. Le conteneur migre au démarrage et
+      # rejoue les catalogues du code (DB_MIGRATE=1 et DB_SEED=1 dans
+      # l'image, comme sur forge), puis sert.
       - name: Smoke test with Postgres 18
         run: |
           docker network create ci
@@ -98,7 +103,7 @@ jobs:
           docker run -d --name app-pg --network ci -p 3001:3000 \
             -e DATABASE_URL=postgres://oniria:ci@pg:5432/oniria \
             oniria:ci
-          for _ in $(seq 1 30); do
+          for _ in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:3001/api/health && break
             sleep 1
           done
@@ -106,16 +111,21 @@ jobs:
           # Le healthcheck de Coolify passe par wget, dans le conteneur.
           docker exec app-pg wget -q -O /dev/null http://127.0.0.1:3000/api/health
           docker logs app-pg 2>&1 | grep -q 'Migrations appliquées'
-          # Le seed des catalogues, commande ponctuelle de l'image.
-          docker exec app-pg node dist-server/seed.js
+          # Les catalogues du code sont remplis au démarrage, pas l'équipement.
+          docker logs app-pg 2>&1 | grep -q 'Catalogues à jour'
           test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) > 0 from "Skill"')" = t
-          # Redémarré, il ne migre plus rien.
+          test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) from equipment_models')" = 0
+          # Le seed complet (équipement du MJ compris), commande ponctuelle de l'image.
+          docker exec app-pg node dist-server/seed.js
+          test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) > 0 from equipment_models')" = t
+          # Redémarré, il ne migre plus rien et rejoue les catalogues sans erreur.
           docker restart app-pg
-          for _ in $(seq 1 30); do
+          for _ in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:3001/api/health && break
             sleep 1
           done
           docker logs app-pg 2>&1 | grep -q 'Base à jour'
+          test "$(docker logs app-pg 2>&1 | grep -c 'Catalogues à jour')" = 2
 
       - name: Container logs
         if: always()

@@ -55,12 +55,14 @@ RUN apt-get update \
 
 # L'image ne tourne que sur forge, contre sa propre base : elle applique les
 # migrations en attente au démarrage (server/node.ts), DB_MIGRATE=0 pour s'en
-# passer.
+# passer, puis rejoue les catalogues que possède le code (types de Corpus,
+# potentiels, compétences), DB_SEED=0 pour s'en passer.
 ENV NODE_ENV=production \
     PORT=3000 \
     STATIC_ROOT=/app/dist \
     MIGRATIONS_DIR=/app/migrations \
-    DB_MIGRATE=1
+    DB_MIGRATE=1 \
+    DB_SEED=1
 
 COPY --from=build --chown=node:node /runtime/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
@@ -70,8 +72,9 @@ COPY --from=build --chown=node:node /app/prisma/migrations ./migrations
 USER node
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1
 
-# Catalogues de règles, à la demande : docker exec <conteneur> node dist-server/seed.js
+# Tous les catalogues, équipement du MJ compris (base vide à remplir) :
+# docker exec <conteneur> node dist-server/seed.js
 CMD ["node", "--enable-source-maps", "dist-server/node.js"]
