@@ -19,6 +19,13 @@ import {
   sanitizeFields,
   XP_COLLECTIONS,
 } from '@/lib/sheet/fields';
+import {
+  blockingDependents,
+  gmOnly,
+  missingGroups,
+  parentPrerequisite,
+  prerequisitesMet,
+} from '@/lib/rules/skills';
 import { Prisma } from '@/generated/prisma/client';
 import {
   Actor,
@@ -107,22 +114,93 @@ const toPropertiesRelation = (
   };
 };
 
+/** Les prérequis d'une compétence, tels que les lit la règle. */
+const REQUIRES = {
+  requires: { select: { prerequisiteId: true, group: true } },
+} as const;
+
 /**
- * Une compétence n'est acquise que si son prérequis l'est déjà (quand elle en
- * a un). Si plusieurs prérequis sont possibles, on retient celui choisi, ou
- * le premier possédé.
+ * Compétences actives (non rayées) d'une fiche, avec leurs prérequis : de
+ * quoi vérifier qu'une compétence peut être acquise, retirée ou rayée.
+ */
+const activeSkillsOf = async (tx: Tx, sheetId: string) =>
+  (
+    await tx.sheetSkill.findMany({
+      where: { sheetId, lostAt: null },
+      include: { skill: { include: REQUIRES } },
+    })
+  ).map((owned) => ({
+    ...owned,
+    id: owned.skillId,
+    ownedId: owned.id,
+    requires: owned.skill.requires,
+  }));
+
+/** Pas de retrait ni de rayure si d'autres compétences en ont besoin. */
+const assertNoDependents = async (
+  tx: Tx,
+  sheetId: string,
+  skillId: string,
+  suffix = '',
+) => {
+  const dependents = blockingDependents(
+    skillId,
+    await activeSkillsOf(tx, sheetId),
+  );
+  if (dependents.length) {
+    throw new HttpError(
+      409,
+      `D'autres compétences en dépendent : ${dependents
+        .map((d) => d.skill.name)
+        .join(', ')}.${suffix}`,
+    );
+  }
+};
+
+/**
+ * Les compétences rangées sous `skillId` dans l'arbre passent sous un autre
+ * de leurs prérequis actifs, quand il y en a un.
+ */
+const reparent = async (tx: Tx, sheetId: string, skillId: string) => {
+  const active = (await activeSkillsOf(tx, sheetId)).filter(
+    (s) => s.id !== skillId,
+  );
+  const activeIds = new Set(active.map((s) => s.id));
+  for (const owned of active) {
+    if (owned.prerequisiteId !== skillId) continue;
+    await tx.sheetSkill.update({
+      where: { id: owned.ownedId },
+      data: { prerequisiteId: parentPrerequisite(owned.requires, activeIds) },
+    });
+  }
+};
+
+/**
+ * Une compétence n'est acquise que si chaque groupe de ses prérequis a une
+ * compétence active sur la fiche ; celle à prérequis narratif (« Mentor »…),
+ * seulement par le MJ. Le parent dans l'arbre est le prérequis choisi, ou le
+ * premier actif.
  */
 const checkSkill = async (
   tx: Tx,
   sheetId: string,
   data: Record<string, unknown>,
+  actor: Actor,
 ) => {
   if (!data.skillId) throw new HttpError(400, 'Compétence manquante.');
   // La compétence et celles déjà acquises par la fiche, lues en une fois.
   const [skill, sheetSkills] = await Promise.all([
     tx.skill.findUnique({
       where: { id: String(data.skillId) },
-      include: { prerequisites: { select: { id: true } } },
+      include: {
+        requires: {
+          select: {
+            prerequisiteId: true,
+            group: true,
+            prerequisite: { select: { name: true, category: true } },
+          },
+        },
+      },
     }),
     tx.sheetSkill.findMany({
       where: { sheetId },
@@ -140,25 +218,33 @@ const checkSkill = async (
         : 'Compétence déjà acquise.',
     );
   }
+  if (gmOnly(skill) && !isAdmin(actor)) {
+    throw new HttpError(
+      403,
+      `Prérequis à faire valider par le MJ : ${skill.requirement}. Seul le MJ peut ajouter cette compétence.`,
+    );
+  }
   // Une compétence rayée ne sert plus de prérequis.
-  const ownedSkills = new Set(
+  const activeIds = new Set(
     sheetSkills.filter((s) => !s.lostAt).map((s) => s.skillId),
   );
-
-  if (skill.prerequisites.length === 0) {
-    data.prerequisiteId = null;
-    return skill;
+  if (!prerequisitesMet(skill.requires, activeIds)) {
+    const names = new Map(
+      skill.requires.map((r) => [r.prerequisiteId, r.prerequisite.name]),
+    );
+    const missing = missingGroups(skill.requires, activeIds)
+      .map((ids) => ids.map((id) => names.get(id)).join(' ou '))
+      .join(', ');
+    throw new HttpError(400, `Il manque un prérequis : ${missing}.`);
   }
-  const ownedIds = skill.prerequisites
-    .map((p) => p.id)
-    .filter((id) => ownedSkills.has(id));
-  if (ownedIds.length === 0) {
-    throw new HttpError(400, 'Il manque le prérequis de cette compétence.');
-  }
-  if (data.prerequisiteId && !ownedIds.includes(String(data.prerequisiteId))) {
+  const wanted = data.prerequisiteId ? String(data.prerequisiteId) : null;
+  if (wanted && !skill.requires.some((r) => r.prerequisiteId === wanted)) {
     throw new HttpError(400, 'Prérequis non acquis.');
   }
-  data.prerequisiteId = data.prerequisiteId ?? ownedIds[0];
+  if (wanted && !activeIds.has(wanted)) {
+    throw new HttpError(400, 'Prérequis non acquis.');
+  }
+  data.prerequisiteId = parentPrerequisite(skill.requires, activeIds, wanted);
   return skill;
 };
 
@@ -296,7 +382,7 @@ export const createItem = async (
     let change: XpChange | null = null;
 
     if (collection === 'skills') {
-      change = skillChange(await checkSkill(tx, sheetId, data), false);
+      change = skillChange(await checkSkill(tx, sheetId, data, actor), false);
     }
     if (collection === 'corpus') {
       if (!data.typeId) throw new HttpError(400, 'Type de Corpus manquant.');
@@ -375,7 +461,7 @@ export const updateItem = async (
           tx.sheetSkill.findFirst({
             where,
             include: {
-              skill: { include: { prerequisites: { select: { id: true } } } },
+              skill: { include: REQUIRES },
             },
           }),
           tx.sheetSkill.count({
@@ -383,7 +469,7 @@ export const updateItem = async (
           }),
         ]);
         if (!sheetSkill) throw new HttpError(404, NOT_FOUND_OR_LOST);
-        const allowed = sheetSkill.skill.prerequisites.map((p) => p.id);
+        const allowed = sheetSkill.skill.requires.map((r) => r.prerequisiteId);
         if (!allowed.includes(prerequisiteId) || !owned) {
           throw new HttpError(400, 'Prérequis invalide.');
         }
@@ -448,20 +534,7 @@ export const deleteItem = async (
       if (!items) throw new HttpError(404, LOST_DELETE);
       // On ne retire pas une compétence dont dépendent d'autres compétences.
       const owned = items.skills?.[0];
-      if (owned) {
-        const dependents = await tx.sheetSkill.findMany({
-          where: { sheetId, prerequisiteId: owned.skillId },
-          include: { skill: true },
-        });
-        if (dependents.length) {
-          throw new HttpError(
-            409,
-            `D'autres compétences en dépendent : ${dependents
-              .map((d) => d.skill.name)
-              .join(', ')}.`,
-          );
-        }
-      }
+      if (owned) await assertNoDependents(tx, sheetId, owned.skillId);
       // Un aspect absent du Corpus : la suppression échoue et l'écriture
       // d'XP est annulée avec la transaction.
       charged = await chargeItem(
@@ -476,7 +549,13 @@ export const deleteItem = async (
       );
     }
 
+    const removed =
+      collection === 'skills'
+        ? await tx.sheetSkill.findFirst({ where, select: { skillId: true } })
+        : null;
     await delegate.delete({ where }).catch(notFound(LOST_DELETE));
+    // Ce qui était rangé sous elle passe sous un autre prérequis actif.
+    if (removed) await reparent(tx, sheetId, removed.skillId);
     return charged ? { xpEntry: charged } : null;
   });
 };
@@ -509,18 +588,12 @@ export const strikeItem = async (
       if (!items) throw new HttpError(404, ALREADY_STRUCK);
       const owned = items.skills?.[0];
       if (owned) {
-        const dependents = await tx.sheetSkill.findMany({
-          where: { sheetId, prerequisiteId: owned.skillId, lostAt: null },
-          include: { skill: true },
-        });
-        if (dependents.length) {
-          throw new HttpError(
-            409,
-            `D'autres compétences en dépendent : ${dependents
-              .map((d) => d.skill.name)
-              .join(', ')}. Les rayer d'abord.`,
-          );
-        }
+        await assertNoDependents(
+          tx,
+          sheetId,
+          owned.skillId,
+          " Les rayer d'abord.",
+        );
       }
       charged = await chargeItem(
         tx,
@@ -544,6 +617,11 @@ export const strikeItem = async (
         ...(include ? { include } : {}),
       } as { where: ItemWhere; data: Record<string, unknown> })
       .catch(notFound(ALREADY_STRUCK));
+    // Ce qui était rangé sous elle passe sous un autre prérequis actif.
+    const struck = (item as { skillId?: string }).skillId;
+    if (collection === 'skills' && struck) {
+      await reparent(tx, sheetId, struck);
+    }
     return withEntry(item as object, charged);
   });
 };
@@ -581,26 +659,28 @@ export const restoreItem = async (
       if (!items) throw new HttpError(404, NOT_STRUCK);
       const owned = items.skills?.[0];
       if (owned) {
-        const prerequisites = await tx.skill.findUnique({
-          where: { id: owned.skillId },
-          select: { prerequisites: { select: { id: true } } },
-        });
-        const required = prerequisites?.prerequisites.map((p) => p.id) ?? [];
-        if (required.length) {
-          const active = await tx.sheetSkill.findMany({
-            where: { sheetId, skillId: { in: required }, lostAt: null },
-            select: { skillId: true },
-          });
-          if (active.length === 0) {
-            throw new HttpError(
-              400,
-              'Il manque le prérequis de cette compétence : le rétablir (ou l’acquérir) d’abord.',
-            );
-          }
-          // Le prérequis par lequel elle avait été acquise a pu être rayé.
-          if (!active.some((a) => a.skillId === owned.prerequisiteId)) {
-            data.prerequisiteId = active[0].skillId;
-          }
+        const [skill, active] = await Promise.all([
+          tx.skill.findUnique({
+            where: { id: owned.skillId },
+            include: REQUIRES,
+          }),
+          activeSkillsOf(tx, sheetId),
+        ]);
+        const requires = skill?.requires ?? [];
+        const activeIds = new Set(active.map((s) => s.id));
+        if (!prerequisitesMet(requires, activeIds)) {
+          throw new HttpError(
+            400,
+            'Il manque le prérequis de cette compétence : le rétablir (ou l’acquérir) d’abord.',
+          );
+        }
+        // Le prérequis par lequel elle avait été acquise a pu être rayé.
+        if (requires.length) {
+          data.prerequisiteId = parentPrerequisite(
+            requires,
+            activeIds,
+            owned.prerequisiteId,
+          );
         }
       }
       charged = await chargeItem(

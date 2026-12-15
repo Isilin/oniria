@@ -399,6 +399,74 @@ describe('fiches', () => {
     ).toBe(404);
   });
 
+  it('compétences : prérequis en groupes, prérequis écrit réservé au MJ', async () => {
+    const skill = (
+      name: string,
+      degree: 'BASE' | 'TECHNIQUE' | 'SEQUENCE',
+      extra = {},
+    ) =>
+      prisma.skill.create({
+        data: { name, category: 'Essai', type: 'MARTIAL', degree, ...extra },
+      });
+    const base = await skill('Base essai', 'BASE');
+    const left = await skill('Gauche', 'TECHNIQUE');
+    const right = await skill('Droite', 'TECHNIQUE');
+    const sequence = await skill('Gauche-droite', 'SEQUENCE');
+    const mentor = await skill('Palier essai', 'TECHNIQUE', {
+      requirement: 'Mentor',
+    });
+    await prisma.skillPrerequisite.createMany({
+      data: [
+        { skillId: left.id, prerequisiteId: base.id, group: 0 },
+        { skillId: right.id, prerequisiteId: base.id, group: 0 },
+        // Un enchaînement : les deux techniques (un groupe chacune).
+        { skillId: sequence.id, prerequisiteId: left.id, group: 0 },
+        { skillId: sequence.id, prerequisiteId: right.id, group: 1 },
+      ],
+    });
+
+    // Une fiche en création : rien à payer.
+    const sheet = await (
+      await call('/api/sheets', {
+        as: JOUEUSE,
+        method: 'POST',
+        body: { name: 'Essai' },
+      })
+    ).json();
+    const add = (skillId: string, as = JOUEUSE) =>
+      call(`/api/sheets/${sheet.id}/skills`, {
+        as,
+        method: 'POST',
+        body: { skillId },
+      });
+
+    for (const id of [base.id, left.id]) {
+      expect((await add(id)).status).toBe(200);
+    }
+    const early = await add(sequence.id);
+    expect(early.status).toBe(400);
+    expect((await early.json()).error).toMatch(/Droite/);
+    expect((await add(right.id)).status).toBe(200);
+    expect((await add(sequence.id)).status).toBe(200);
+
+    // Une technique dont l'enchaînement dépend ne se retire pas.
+    const owned = await prisma.sheetSkill.findFirstOrThrow({
+      where: { sheetId: sheet.id, skillId: right.id },
+    });
+    const blocked = await call(`/api/sheets/${sheet.id}/skills/${owned.id}`, {
+      as: JOUEUSE,
+      method: 'DELETE',
+    });
+    expect(blocked.status).toBe(409);
+    expect((await blocked.json()).error).toMatch(/Gauche-droite/);
+
+    // Prérequis écrit : le MJ seul.
+    const denied = await add(mentor.id);
+    expect(denied.status).toBe(403);
+    expect((await denied.json()).error).toMatch(/Mentor/);
+    expect((await add(mentor.id, MJ)).status).toBe(200);
+  });
+
   it('JSON invalide : 400', async () => {
     const { id } = await sheetOf(JOUEUSE);
     const res = await app.request(`/api/sheets/${id}`, {
@@ -546,6 +614,83 @@ describe('catalogue, propriétés, réglages', () => {
     expect((await created.json()).name).toBe('Lourde');
   });
 
+  it('catalogue d’équipement : le MJ crée, modifie, retire', async () => {
+    const body = {
+      kind: 'MELEE',
+      category: 'Épées',
+      name: 'Épée bâtarde',
+      data: {
+        damage: 5,
+        bulk: -10,
+        prerequisite_stat: 'strength',
+        prerequisite_value: 50,
+        prerequisite_value_alt: 30,
+        equipped: false,
+      },
+    };
+    const denied = await call('/api/equipment-models', {
+      as: JOUEUR,
+      method: 'POST',
+      body,
+    });
+    expect(denied.status).toBe(403);
+
+    const created = await call('/api/equipment-models', {
+      as: MJ,
+      method: 'POST',
+      body,
+    });
+    expect(created.status).toBe(200);
+    const model = await created.json();
+    // L'état porté ne vient pas du modèle ; l'encombrement compte en positif.
+    expect(model.data).toEqual({
+      damage: 5,
+      bulk: 10,
+      prerequisite_stat: 'strength',
+      prerequisite_value: 50,
+      prerequisite_value_alt: 30,
+    });
+
+    const again = await call('/api/equipment-models', {
+      as: MJ,
+      method: 'POST',
+      body,
+    });
+    expect(again.status).toBe(409);
+    const wrong = await call('/api/equipment-models', {
+      as: MJ,
+      method: 'POST',
+      body: { ...body, name: 'Autre', data: { damage: 'beaucoup' } },
+    });
+    expect(wrong.status).toBe(400);
+
+    const patched = await call(`/api/equipment-models/${model.id}`, {
+      as: MJ,
+      method: 'PATCH',
+      body: { data: { damage: 6 } },
+    });
+    expect((await patched.json()).data).toEqual({ damage: 6 });
+
+    const catalog = await (await call('/api/catalog', { as: JOUEUR })).json();
+    expect(
+      catalog.equipmentModels.map((m: { name: string }) => m.name),
+    ).toContain('Épée bâtarde');
+
+    const removed = await call(`/api/equipment-models/${model.id}`, {
+      as: MJ,
+      method: 'DELETE',
+    });
+    expect(removed.status).toBe(200);
+    expect(
+      (
+        await call(`/api/equipment-models/${model.id}`, {
+          as: MJ,
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(404);
+  });
+
   it('réglages : fusionnés et relus', async () => {
     const patched = await call('/api/me/preferences', {
       as: JOUEUSE,
@@ -603,7 +748,7 @@ describe('pages', () => {
   });
 
   it('pages du MJ : redirection pour un joueur, données pour le MJ', async () => {
-    for (const path of ['/team', '/whitelist', '/team/x']) {
+    for (const path of ['/team', '/whitelist', '/catalogue', '/team/x']) {
       const res = await call(path, { as: JOUEUR });
       expect(res.status, path).toBe(307);
     }
@@ -611,6 +756,8 @@ describe('pages', () => {
     expect(Array.isArray(team.fallback['/api/teams'])).toBe(true);
     const whitelist = await pageData(await call('/whitelist', { as: MJ }));
     expect(Array.isArray(whitelist.fallback['/api/whitelist'])).toBe(true);
+    const catalogue = await pageData(await call('/catalogue', { as: MJ }));
+    expect(catalogue.fallback['/api/catalog'].equipmentModels).toBeDefined();
   });
 
   it('chemin inconnu : 404 avec la session', async () => {

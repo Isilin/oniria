@@ -2,7 +2,8 @@ import { characteristicValues } from '@/lib/rules';
 import { ALL_SCOPES } from '@/lib/rules/xp';
 import { describe, expect, it } from 'vite-plus/test';
 import {
-  armorTypeLabel,
+  armorCoverageLabel,
+  armorWeightLabel,
   corpusStatLabel,
   formatAmounts,
   potentialLabel,
@@ -32,9 +33,28 @@ describe('affichage de la fiche', () => {
     );
   });
 
-  it('nomme le type d’une armure', () => {
-    expect(armorTypeLabel('PARTIAL')).toBe('Partielle');
-    expect(armorTypeLabel(null)).toBe('-');
+  it('nomme le poids et la couverture d’une armure', () => {
+    expect(armorWeightLabel('MEDIUM')).toBe('Intermédiaire');
+    expect(armorCoverageLabel('PARTIAL')).toBe('Partielle');
+    expect(armorCoverageLabel(null)).toBe('-');
+  });
+
+  it('lit le prérequis double d’une arme Hybride', () => {
+    const row = {
+      prerequisite_stat: 'strength',
+      prerequisite_value: 50,
+      prerequisite_value_alt: 30,
+    };
+    const strong = prerequisiteOf(row, characteristicValues({ strength: 55 }));
+    expect(strong).toMatchObject({
+      text: 'For 50/30',
+      met: true,
+      twoHandedOnly: false,
+    });
+    const middle = prerequisiteOf(row, characteristicValues({ strength: 40 }));
+    expect(middle).toMatchObject({ met: true, twoHandedOnly: true });
+    const weak = prerequisiteOf(row, characteristicValues({ strength: 20 }));
+    expect(weak).toMatchObject({ met: false, twoHandedOnly: false });
   });
 
   it('dit si un prérequis d’équipement est rempli', () => {

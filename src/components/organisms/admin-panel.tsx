@@ -15,6 +15,11 @@ const AdminPanel = () => {
         </Link>
       </ListItem>
       <ListItem sx={{ width: 'auto' }}>
+        <Link component={NextLink} href="/catalogue">
+          Catalogue
+        </Link>
+      </ListItem>
+      <ListItem sx={{ width: 'auto' }}>
         <Link component={NextLink} href="/team">
           Tables de jeu
         </Link>

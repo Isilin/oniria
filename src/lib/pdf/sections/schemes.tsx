@@ -11,6 +11,7 @@ import {
   SKILL_TYPE_LABELS,
   type SkillDegree,
   type SkillType,
+  techniqueSummary,
 } from '@/lib/sheet/display';
 import { rootsByType, skillTree } from '@/lib/sheet/skill-tree';
 import type { SheetModel } from '../model';
@@ -138,6 +139,7 @@ const SkillNode = ({
   const { skill } = owned;
   const degree = skill.degree as SkillDegree;
   const lost = !!owned.lostAt;
+  const summary = techniqueSummary(skill);
   return (
     <View>
       <View
@@ -174,6 +176,21 @@ const SkillNode = ({
         </Text>
         {lost && <StrikeLine top={6} />}
       </View>
+      {summary ? (
+        <Text
+          style={[
+            s.body,
+            {
+              fontSize: 6.4,
+              color: INK.print,
+              paddingLeft: depth * 9 + 26,
+              marginTop: -1,
+            },
+          ]}
+        >
+          {pdfText(summary)}
+        </Text>
+      ) : null}
       {lost && !!owned.lostXp && (
         <View style={{ paddingLeft: depth * 9 + 26, marginTop: -1 }}>
           <LostNote lostXp={owned.lostXp} />

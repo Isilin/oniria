@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 
 import prisma from '@/lib/db/prisma';
+import { EQUIPMENT_MODEL_INCLUDE } from '@/lib/db/sheet';
+import { readEquipmentModel } from '@/lib/sheet/equipment-models';
 import { parsePreferences } from '@/lib/preferences';
 import { loadCatalog } from '@/lib/server/queries';
 import { readName, TEXT_MAX } from '@/lib/sheet/fields';
@@ -12,6 +14,18 @@ import {
   requireAdmin,
   requireUser,
 } from '../../platform/api';
+
+/** Un modèle du même nom dans la même catégorie : refus lisible. */
+const createOrConflict = async <T>(write: () => Promise<T>) => {
+  try {
+    return await write();
+  } catch (e) {
+    if ((e as { code?: string }).code === 'P2002') {
+      throw new HttpError(409, 'Ce modèle existe déjà dans cette catégorie.');
+    }
+    throw e;
+  }
+};
 
 /**
  * Catalogues de règles, propriétés d'équipement et réglages de la personne
@@ -52,6 +66,68 @@ export const catalogRoutes = () =>
         return prisma.property.create({
           data: { name: trimmed, description: text },
         });
+      }),
+    )
+
+    /** Catalogue d'équipement : les MJ créent, modifient, retirent. */
+    .post('/equipment-models', (c) =>
+      handle(c, async () => {
+        await requireAdmin(c);
+        const { properties, ...model } = readEquipmentModel(await readJson(c));
+        return createOrConflict(() =>
+          prisma.equipmentModel.create({
+            data: {
+              kind: model.kind,
+              category: model.category,
+              name: model.name,
+              data: model.data as object,
+              properties: { connect: (properties ?? []).map((id) => ({ id })) },
+            },
+            include: EQUIPMENT_MODEL_INCLUDE,
+          }),
+        );
+      }),
+    )
+
+    .patch('/equipment-models/:id', (c) =>
+      handle(c, async () => {
+        await requireAdmin(c);
+        const id = c.req.param('id');
+        const current = await prisma.equipmentModel.findUnique({
+          where: { id },
+        });
+        if (!current) throw new HttpError(404, 'Modèle introuvable.');
+        const body = await readJson(c);
+        // Le type ne change pas : les champs se valident selon le sien.
+        const { properties, ...model } = readEquipmentModel(
+          { ...body, kind: current.kind },
+          true,
+        );
+        return createOrConflict(() =>
+          prisma.equipmentModel.update({
+            where: { id },
+            data: {
+              ...(model.category ? { category: model.category } : {}),
+              ...(model.name ? { name: model.name } : {}),
+              ...(model.data ? { data: model.data as object } : {}),
+              ...(properties
+                ? { properties: { set: properties.map((p) => ({ id: p })) } }
+                : {}),
+            },
+            include: EQUIPMENT_MODEL_INCLUDE,
+          }),
+        );
+      }),
+    )
+
+    .delete('/equipment-models/:id', (c) =>
+      handle(c, async () => {
+        await requireAdmin(c);
+        const { count } = await prisma.equipmentModel.deleteMany({
+          where: { id: c.req.param('id') },
+        });
+        if (!count) throw new HttpError(404, 'Modèle introuvable.');
+        return { ok: true };
       }),
     )
 

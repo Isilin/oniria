@@ -1,6 +1,7 @@
 import prisma from '@/lib/db/prisma';
 import {
   Catalog,
+  EQUIPMENT_MODEL_INCLUDE,
   POTENTIAL_INCLUDE,
   SHEET_INCLUDE,
   SHEET_SUMMARY_INCLUDE,
@@ -69,19 +70,24 @@ export const listWhitelist = () =>
 
 /** Catalogues de règles : types de Corpus, potentiels, compétences, propriétés. */
 export const loadCatalog = async (): Promise<Catalog> => {
-  const [corpusTypes, potentials, skills, properties] = await Promise.all([
-    prisma.corpusType.findMany({ orderBy: { name: 'asc' } }),
-    prisma.potential.findMany({
-      include: POTENTIAL_INCLUDE,
-      orderBy: [{ type: { category: { name: 'asc' } } }, { name: 'asc' }],
-    }),
-    prisma.skill.findMany({
-      include: SKILL_CATALOG_INCLUDE,
-      orderBy: [{ type: 'asc' }, { category: 'asc' }],
-    }),
-    prisma.property.findMany({ orderBy: { name: 'asc' } }),
-  ]);
-  return { corpusTypes, potentials, skills, properties };
+  const [corpusTypes, potentials, skills, properties, equipmentModels] =
+    await Promise.all([
+      prisma.corpusType.findMany({ orderBy: { name: 'asc' } }),
+      prisma.potential.findMany({
+        include: POTENTIAL_INCLUDE,
+        orderBy: [{ type: { category: { name: 'asc' } } }, { name: 'asc' }],
+      }),
+      prisma.skill.findMany({
+        include: SKILL_CATALOG_INCLUDE,
+        orderBy: [{ type: 'asc' }, { category: 'asc' }],
+      }),
+      prisma.property.findMany({ orderBy: { name: 'asc' } }),
+      prisma.equipmentModel.findMany({
+        include: EQUIPMENT_MODEL_INCLUDE,
+        orderBy: [{ kind: 'asc' }, { category: 'asc' }, { name: 'asc' }],
+      }),
+    ]);
+  return { corpusTypes, potentials, skills, properties, equipmentModels };
 };
 
 /**

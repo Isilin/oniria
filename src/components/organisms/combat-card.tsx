@@ -2,6 +2,7 @@ import { useSheet } from '@/lib/hooks/use-sheet';
 import { Typography } from '@mui/material';
 import { ReactNode } from 'react';
 import PreviewValue from '../atoms/preview-value';
+import ConflictRulesDialog from '../molecules/conflict-rules-dialog';
 import SectionCard from '../molecules/section-card';
 import StatRow from '../molecules/stat-row';
 
@@ -25,6 +26,14 @@ const CombatCard = ({ id }: { id: string }) => {
       value: derived('initiative'),
       tooltip: 'Vivacité / 10',
     },
+    // Une ligne par arme de mêlée portée : l'allonge compte à l'engagement
+    // et gêne dans la mêlée.
+    ...computed.weaponInitiatives.map((w) => ({
+      label: `↳ ${w.name}`,
+      value: `${w.engagement} / ${w.melee}`,
+      tooltip:
+        'Initiative avec cette arme : engagement (Vivacité / 10 + allonge) / mêlée (Vivacité / 10 − allonge)',
+    })),
     {
       label: 'Impact',
       value: derived('impact'),
@@ -52,12 +61,16 @@ const CombatCard = ({ id }: { id: string }) => {
       label: 'Encombrement',
       value: `${computed.bulk} %`,
       tooltip:
-        "Somme de l'encombrement de l'équipement porté (onglet Inventaire). S'applique en malus au Coup Subtil et à l'Esquive.",
+        "Somme de l'encombrement de l'équipement porté (onglet Inventaire). Déduit du Coup Subtil, de l'Esquive, du Jet et de la Discrétion.",
     },
   ];
 
   return (
-    <SectionCard title="Combat" section="combat">
+    <SectionCard
+      title="Combat"
+      section="combat"
+      adornment={<ConflictRulesDialog />}
+    >
       {rows.map((row) => (
         <StatRow key={row.label} label={row.label} tooltip={row.tooltip}>
           <Typography variant="numeral">{row.value}</Typography>

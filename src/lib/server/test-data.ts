@@ -1,4 +1,5 @@
 import { PrismaClient } from '@/generated/prisma/client';
+import { parentPrerequisite, prerequisitesMet } from '@/lib/rules/skills';
 import { TEST_ACCOUNTS } from './test-login';
 import { validateSheet } from './xp';
 
@@ -175,6 +176,9 @@ const CORWIN: DemoCharacter = {
     ['Lutte', 'Parade'],
     ['Ambidextrie', '-'],
     ['Ambidextrie', 'Arme blanche'],
+    ['Armes blanches', 'Une main'],
+    ['Armes blanches', 'Haches'],
+    ['Haches', 'Demi-lune'],
   ],
   meleeWeapons: [
     {
@@ -185,6 +189,17 @@ const CORWIN: DemoCharacter = {
       prerequisite_stat: 'strength',
       prerequisite_value: 40,
       quality: 2,
+    },
+    {
+      name: 'Épée bâtarde',
+      damage: 5,
+      extend: 1,
+      bulk: 10,
+      solidity: 40,
+      prerequisite_stat: 'strength',
+      prerequisite_value: 50,
+      prerequisite_value_alt: 30,
+      equipped: false,
     },
     {
       name: 'Écu',
@@ -203,6 +218,8 @@ const CORWIN: DemoCharacter = {
       protection: 18,
       current_protection: 15,
       index: 2,
+      weight: 'MEDIUM',
+      coverage: 'PARTIAL',
       bulk: 25,
       solidity: 30,
       prerequisite_stat: 'vigour',
@@ -299,16 +316,14 @@ const createCharacter = async (db: Db, userId: string, c: DemoCharacter) => {
   for (const [category, name] of c.skills) {
     const skill = await db.skill.findUnique({
       where: { name_category: { name, category } },
-      include: { prerequisites: { select: { id: true } } },
+      include: { requires: { select: { prerequisiteId: true, group: true } } },
     });
-    if (!skill) continue;
-    const prerequisite = skill.prerequisites.find((p) => owned.has(p.id));
-    if (skill.prerequisites.length && !prerequisite) continue;
+    if (!skill || !prerequisitesMet(skill.requires, owned)) continue;
     await db.sheetSkill.create({
       data: {
         sheetId: sheet.id,
         skillId: skill.id,
-        prerequisiteId: prerequisite?.id ?? null,
+        prerequisiteId: parentPrerequisite(skill.requires, owned),
       },
     });
     owned.add(skill.id);

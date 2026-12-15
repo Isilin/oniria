@@ -6,6 +6,7 @@ import {
   listSheets,
   listTeams,
   listWhitelist,
+  loadCatalog,
 } from '@/lib/server/queries';
 import { isTestLoginEnabled } from '@/lib/server/test-login';
 
@@ -108,6 +109,13 @@ const PAGES: ReadonlyArray<{
       return {
         fallback: { '/api/sheets': sheets, [`/api/teams/${id}`]: team },
       };
+    },
+  },
+  {
+    pattern: /^\/catalogue$/,
+    load: async (session) => {
+      if (!isAdmin(session)) return { redirect: '/' };
+      return { fallback: { '/api/catalog': await loadCatalog() } };
     },
   },
   {

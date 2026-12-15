@@ -4,6 +4,9 @@ import { hyphenate, pdfText } from './text';
 describe('texte du PDF', () => {
   it('remplace l’espace fine insécable, absente des polices', () => {
     expect(pdfText('1\u202f200')).toBe('1\u00a0200');
+    expect(pdfText('Offensive · Avantage → Débordement')).toBe(
+      'Offensive · Avantage\u00a0: Débordement',
+    );
   });
 
   it('retire les émojis', () => {

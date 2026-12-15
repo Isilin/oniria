@@ -63,6 +63,13 @@ const AbilitiesCard = ({ id }: { id: string }) => {
                         [{major.abbr} / {minor.abbr}]
                       </strong>{' '}
                       {`${major.label} + min(${major.label}, ${minor.label}). Marge : (${major.abbr} − 50) / 5, plus les bonus « ${major.abbr} +N » du Corpus.`}
+                      {now.bulkMalus > 0 && (
+                        <>
+                          <br />
+                          <br />
+                          {`Encombrement : −${now.bulkMalus} (${now.raw} sans malus).`}
+                        </>
+                      )}
                       {f.description && (
                         <>
                           <br />
@@ -73,7 +80,10 @@ const AbilitiesCard = ({ id }: { id: string }) => {
                     </>
                   }
                 >
-                  <Typography variant="numeral">
+                  <Typography
+                    variant="numeral"
+                    color={now.bulkMalus > 0 ? 'warning' : undefined}
+                  >
                     <PreviewValue
                       before={before.value}
                       delta={now.value - before.value}
