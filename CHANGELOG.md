@@ -6,6 +6,42 @@ version, mettre à jour `version` dans `package.json` et ajouter une section
 ici : le tag `vX.Y.Z` et la release GitHub sont créés automatiquement quand
 cette version arrive sur `main` (voir `.github/workflows/release.yml`).
 
+## [1.2.0] - 2026-12-16
+
+Les règles et les catalogues suivent les documents du MJ. Les choix faits là
+où ils se contredisent sont listés dans `docs/questions-mj.md`.
+
+### Ajouté
+
+- Techniques et enchaînements martiaux (type, condition, effet), arts
+  martiaux (Hydre, Angle, Seule Vraie Voie, Carcan) et techniques de néant.
+- Prérequis en « et » : un enchaînement demande chacune de ses techniques.
+  Une compétence au prérequis écrit (« Mentor »…) ne s'ajoute que par le MJ.
+- Faculté Jet (Agilité / Perception).
+- Initiative d'engagement et de mêlée de chaque arme portée (allonge).
+- Aide de jeu « Règles du conflit » sur la carte Combat.
+- Catalogue d'équipement du MJ (page Catalogue) : armes et armures des
+  tableaux du MJ, à ajouter à l'inventaire puis ajuster. Propriétés,
+  améliorations et enchantements d'armure.
+- Arme Hybride : valeur requise à deux mains (« For 50/30 »).
+- Avertissement : qualité d'un objet au-delà de 60 sans maîtrise Œuvre.
+
+### Modifié
+
+- L'encombrement est déduit du Coup subtil, de l'Esquive, du Jet et de la
+  Discrétion, et compte toujours en positif.
+- Armure : poids et couverture au lieu d'un type unique.
+- Armes de tir : dégâts et cadence aux formats du MJ (« 2d10 », « 1/3 »,
+  « 30 - 1/3/10 ») ; cadence et rechargement réunis ; portée des armes de jet
+  calculée depuis la Force.
+
+### Corrigé
+
+- Catalogue de compétences : armes blanches sorties de Lutte, Incantation
+  selon le MJ (Percevoir, Libérer, Retenir, Compiler), libellés (Théâtre,
+  Maladies, Alliages, Automatiques), Tir monté depuis toute monture, maîtrise
+  « Terrestre [Pilotage] » qui n'existait pas, descriptions manquantes.
+
 ## [1.1.2] - 2026-12-15
 
 ### Ajouté
