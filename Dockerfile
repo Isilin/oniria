@@ -47,6 +47,12 @@ RUN --mount=type=cache,target=/pnpm/store \
 FROM node:26-slim
 WORKDIR /app
 
+# wget pour les healthchecks : celui de l'image et celui de Coolify, qui
+# remplace le premier et n'accepte que curl ou wget.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends wget \
+    && rm -rf /var/lib/apt/lists/*
+
 # L'image ne tourne que sur forge, contre sa propre base : elle applique les
 # migrations en attente au démarrage (server/node.ts), DB_MIGRATE=0 pour s'en
 # passer.
@@ -64,9 +70,8 @@ COPY --from=build --chown=node:node /app/prisma/migrations ./migrations
 USER node
 EXPOSE 3000
 
-# Pas de wget ni de curl dans l'image slim : Node fait la requête.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+  CMD wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1
 
 # Catalogues de règles, à la demande : docker exec <conteneur> node dist-server/seed.js
 CMD ["node", "--enable-source-maps", "dist-server/node.js"]
