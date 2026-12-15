@@ -6,6 +6,23 @@ version, mettre à jour `version` dans `package.json` et ajouter une section
 ici : le tag `vX.Y.Z` et la release GitHub sont créés automatiquement quand
 cette version arrive sur `main` (voir `.github/workflows/release.yml`).
 
+## [1.1.1] - 2026-12-15
+
+Oniria déménage sur `https://oniria.isilinbn.fr`.
+
+### Modifié
+
+- L'application est hébergée sur forge (Coolify), avec toutes ses données :
+  comptes, fiches, équipes et whitelist. Il faut se reconnecter une fois avec
+  Google sur la nouvelle adresse.
+- L'ancienne adresse `oniria.isilin-team.vercel.app` redirige vers la
+  nouvelle, en gardant le chemin : les liens existants vers une fiche
+  continuent de marcher.
+
+### Corrigé
+
+- Image de production : `wget` ajouté pour le healthcheck de Coolify.
+
 ## [1.1.0] - 2026-12-14
 
 Nouvelle base technique, préparant le déménagement d'Oniria sur

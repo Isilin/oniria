@@ -103,6 +103,8 @@ jobs:
             sleep 1
           done
           curl -sf http://127.0.0.1:3001/api/health | grep -q '"ok"'
+          # Le healthcheck de Coolify passe par wget, dans le conteneur.
+          docker exec app-pg wget -q -O /dev/null http://127.0.0.1:3000/api/health
           docker logs app-pg 2>&1 | grep -q 'Migrations appliquées'
           # Le seed des catalogues, commande ponctuelle de l'image.
           docker exec app-pg node dist-server/seed.js
