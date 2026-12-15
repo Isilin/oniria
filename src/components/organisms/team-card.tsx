@@ -1,5 +1,3 @@
-'use client';
-
 import { FullSheet } from '@/lib/db/sheet';
 import { useDownload } from '@/lib/hooks/use-download';
 import { useSheets } from '@/lib/hooks/use-sheet';
@@ -31,7 +29,7 @@ import {
   FormControlLabel,
   FormGroup,
 } from '@mui/material';
-import Link from 'next/link';
+import Link from '@/components/atoms/link';
 import { useState } from 'react';
 import BusyButton from '../atoms/busy-button';
 import EditableField from '../atoms/editable-field';

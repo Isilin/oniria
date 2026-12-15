@@ -1,5 +1,3 @@
-'use client';
-
 import { MEDIA, MOTION, RULES } from '@/theme/theme';
 import Box from '@mui/material/Box';
 import { SxProps, Theme } from '@mui/material/styles';

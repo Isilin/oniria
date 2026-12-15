@@ -1,5 +1,3 @@
-'use client';
-
 import ChangedIndicator from '@/components/atoms/changed-indicator';
 import {
   BlockTypeSelect,

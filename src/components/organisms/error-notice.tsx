@@ -1,9 +1,7 @@
-'use client';
-
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
-import Link from 'next/link';
+import Link from '@/components/atoms/link';
 import { PropsWithChildren, useTransition } from 'react';
 import BusyButton from '../atoms/busy-button';
 import { Constellation } from '../atoms/ornaments';

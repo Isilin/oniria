@@ -2,7 +2,7 @@ import { useNotifyError } from '@/lib/hooks/use-notify-error';
 import { useSheets } from '@/lib/hooks/use-sheet';
 import { STRING_MAX } from '@/lib/sheet/fields';
 import TextField from '@mui/material/TextField';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from 'react-router';
 import { useSnackbar } from 'notistack';
 import ActionDialog from '../molecules/_shared/action-dialog';
 
@@ -12,7 +12,7 @@ interface Props {
 }
 
 const CreateSheetDialog = ({ open, onClose }: Props) => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const notifyError = useNotifyError();
   const { createSheet } = useSheets();
@@ -22,7 +22,7 @@ const CreateSheetDialog = ({ open, onClose }: Props) => {
       const sheet = await createSheet(fields?.get('name')?.toString() ?? '');
       onClose();
       enqueueSnackbar('Nouvelle fiche créée.', { variant: 'info' });
-      router.push(`/sheet/${sheet.id}`);
+      void navigate(`/sheet/${sheet.id}`);
     } catch (error) {
       notifyError(error);
     }

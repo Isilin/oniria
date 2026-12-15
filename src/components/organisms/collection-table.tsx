@@ -1,5 +1,3 @@
-'use client';
-
 import { RULES } from '@/theme/theme';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';

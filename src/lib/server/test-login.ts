@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from '@/generated/prisma/client';
 
 /**
  * Comptes de test, utilisables uniquement sur l'aperçu Vercel (ou en local),

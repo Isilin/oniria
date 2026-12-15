@@ -1,13 +1,11 @@
-'use client';
-
 import { RequestError } from '@/lib/helpers/swr';
 import { messageOf } from '@/lib/hooks/use-notify-error';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import { signIn } from 'next-auth/react';
-import Link from 'next/link';
+import { signIn } from '@/lib/auth-client';
+import Link from '@/components/atoms/link';
 
 interface Props {
   /** Ce qui n'a pas pu être lu (« Les fiches n'ont pas pu être lues. »). */

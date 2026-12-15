@@ -1,5 +1,3 @@
-'use client';
-
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { URL_MAX } from '@/lib/sheet/fields';
 import { devenirIntensity, TINTS, tintOf } from '@/lib/tints';

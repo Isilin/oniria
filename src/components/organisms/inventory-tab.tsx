@@ -1,5 +1,3 @@
-'use client';
-
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useNotifyError } from '@/lib/hooks/use-notify-error';
 import { useSheet } from '@/lib/hooks/use-sheet';
@@ -19,7 +17,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { useSession } from 'next-auth/react';
+import { useSession } from '@/lib/auth-client';
 import EditableField from '../atoms/editable-field';
 import SectionCard from '../molecules/section-card';
 import SheetField from '../molecules/sheet-field';

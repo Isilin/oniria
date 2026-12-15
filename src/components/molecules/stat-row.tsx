@@ -1,5 +1,3 @@
-'use client';
-
 import { Box, Tooltip, Typography } from '@mui/material';
 import { ReactNode } from 'react';
 

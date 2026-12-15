@@ -1,5 +1,3 @@
-'use client';
-
 import { Alert, Box, Button } from '@mui/material';
 
 const ACCOUNTS = [

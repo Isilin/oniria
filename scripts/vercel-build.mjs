@@ -122,8 +122,9 @@ const ensureBaseline = ({ empty, tracked }) => {
   }
 
   const check = spawnSync(
-    'npx',
+    'pnpm',
     [
+      'exec',
       'prisma',
       'migrate',
       'diff',
@@ -138,7 +139,7 @@ const ensureBaseline = ({ empty, tracked }) => {
 
   if (check.status === 0 || onlyJoinTableStyle(check.stdout)) {
     console.log('La base correspond au schéma de référence : baseline posée.');
-    run('npx prisma migrate resolve --applied 0_baseline');
+    run('pnpm exec prisma migrate resolve --applied 0_baseline');
     return;
   }
 
@@ -151,13 +152,13 @@ const ensureBaseline = ({ empty, tracked }) => {
   );
 };
 
-run('npx prisma generate');
+run('pnpm exec prisma generate');
 
 if (process.env.RUN_MIGRATIONS === 'true') {
   console.log(`Migrations activées pour l'environnement « ${environment} ».`);
   const state = await describeDatabase();
   ensureBaseline(state);
-  run('npx prisma migrate deploy');
+  run('pnpm exec prisma migrate deploy');
 } else {
   console.log(
     `Base de données non modifiée pendant le build (${environment}, RUN_MIGRATIONS ≠ true).`,
@@ -166,7 +167,8 @@ if (process.env.RUN_MIGRATIONS === 'true') {
 
 // Catalogues de règles (upsert uniquement : n'écrase ni ne supprime rien).
 if (process.env.SEED_CATALOG === 'true') {
-  run('npx prisma db seed');
+  run('pnpm exec prisma db seed');
 }
 
-run('npx next build');
+run('pnpm exec vp build');
+run('pnpm exec vp pack');

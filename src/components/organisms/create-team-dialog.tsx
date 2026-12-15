@@ -2,7 +2,7 @@ import { useNotifyError } from '@/lib/hooks/use-notify-error';
 import { useTeams } from '@/lib/hooks/use-team';
 import { STRING_MAX } from '@/lib/sheet/fields';
 import TextField from '@mui/material/TextField';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from 'react-router';
 import { useSnackbar } from 'notistack';
 import ActionDialog from '../molecules/_shared/action-dialog';
 
@@ -12,7 +12,7 @@ interface Props {
 }
 
 const CreateTeamDialog = ({ open, onClose }: Props) => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const notifyError = useNotifyError();
   const { createTeam } = useTeams();
@@ -22,7 +22,7 @@ const CreateTeamDialog = ({ open, onClose }: Props) => {
       const team = await createTeam(fields?.get('name')?.toString() ?? '');
       onClose();
       enqueueSnackbar('Table de jeu créée.', { variant: 'info' });
-      router.push(`/team/${team.id}`);
+      void navigate(`/team/${team.id}`);
     } catch (error) {
       notifyError(error);
     }

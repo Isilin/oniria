@@ -1,6 +1,4 @@
-'use client';
-
-import { useSession } from 'next-auth/react';
+import { useSession } from '@/lib/auth-client';
 import useSWR from 'swr';
 import fetcher, { request } from '../helpers/swr';
 import { Preferences, SectionKey } from '../preferences';
@@ -18,7 +16,9 @@ export const usePreferences = () => {
   const { data, mutate } = useSWR<Preferences>(
     status === 'authenticated' ? URL : null,
     fetcher,
-    { revalidateOnFocus: false },
+    {
+      revalidateOnFocus: false,
+    },
   );
   const preferences = data ?? {};
 

@@ -1,8 +1,6 @@
-'use client';
-
 import CloseIcon from '@mui/icons-material/Close';
 import { Button, IconButton } from '@mui/material';
-import { signIn } from 'next-auth/react';
+import { signIn } from '@/lib/auth-client';
 import { closeSnackbar, SnackbarKey, useSnackbar } from 'notistack';
 import { useCallback } from 'react';
 import { RequestError } from '../helpers/swr';

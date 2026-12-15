@@ -1,7 +1,5 @@
-'use client';
-
 import { Link, List, ListItem } from '@mui/material';
-import NextLink from 'next/link';
+import NextLink from '@/components/atoms/link';
 
 const AdminPanel = () => {
   return (

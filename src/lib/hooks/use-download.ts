@@ -1,5 +1,3 @@
-'use client';
-
 import { useSnackbar } from 'notistack';
 import { useState } from 'react';
 import { requestFile } from '../helpers/swr';

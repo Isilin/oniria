@@ -1,5 +1,3 @@
-'use client';
-
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { creationStep } from '@/lib/rules/xp';
 import Alert from '@mui/material/Alert';

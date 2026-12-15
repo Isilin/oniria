@@ -1,5 +1,3 @@
-'use client';
-
 import MoreIcon from '@mui/icons-material/MoreVert';
 import {
   CircularProgress,

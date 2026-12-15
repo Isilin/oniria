@@ -1,6 +1,4 @@
-'use client';
-
-import { Whitelist } from '@prisma/client';
+import { Whitelist } from '@/generated/prisma/browser';
 import { useSnackbar } from 'notistack';
 import useSWR from 'swr';
 import fetcher, { request } from '../helpers/swr';

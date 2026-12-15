@@ -1,5 +1,3 @@
-'use client';
-
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import type { SectionKey } from '@/lib/preferences';
 import ExpandIcon from '@mui/icons-material/ExpandMore';

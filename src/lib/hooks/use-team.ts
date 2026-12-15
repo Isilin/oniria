@@ -1,5 +1,3 @@
-'use client';
-
 import useSWR from 'swr';
 import { TeamSummary, TeamWithMembers } from '../db/sheet';
 import fetcher, { request } from '../helpers/swr';

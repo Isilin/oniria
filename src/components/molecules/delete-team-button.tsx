@@ -1,15 +1,13 @@
-'use client';
-
 import { useTeam } from '@/lib/hooks/use-team';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from 'react-router';
 import { useState } from 'react';
 import { useSWRConfig } from 'swr';
 import DeleteConfirmation from './_shared/delete-confirmation';
 import MoreActions from './_shared/more-actions';
 
 const DeleteTeamButton = ({ id }: { id: string }) => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { mutate } = useSWRConfig();
   const { team, deleteTeam } = useTeam(id);
   const [open, setOpen] = useState(false);
@@ -17,7 +15,7 @@ const DeleteTeamButton = ({ id }: { id: string }) => {
   const handleClick = async () => {
     if (await deleteTeam()) {
       await mutate('/api/teams');
-      router.push('/team');
+      void navigate('/team');
     }
   };
 

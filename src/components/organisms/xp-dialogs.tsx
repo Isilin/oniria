@@ -1,5 +1,3 @@
-'use client';
-
 import { formatAmounts } from '@/lib/sheet/display';
 import {
   Amounts,

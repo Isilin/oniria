@@ -1,5 +1,3 @@
-'use client';
-
 import DialogContentText from '@mui/material/DialogContentText';
 import ActionDialog from './action-dialog';
 

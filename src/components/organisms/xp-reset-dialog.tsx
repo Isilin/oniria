@@ -1,5 +1,3 @@
-'use client';
-
 import { ALL_SCOPES, Scope, SCOPE_BY_KEY } from '@/lib/rules/xp';
 import {
   Box,

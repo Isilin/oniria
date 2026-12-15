@@ -1,5 +1,3 @@
-'use client';
-
 import { useSheets } from '@/lib/hooks/use-sheet';
 import { Box, CircularProgress, Container, Typography } from '@mui/material';
 import CardRow from '../atoms/card-row';

@@ -1,0 +1,657 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+
+import { fakeGoogle } from './testing/fake-google';
+import { startTestDatabase } from './testing/test-db';
+
+/**
+ * L'application entière sur une base PGlite migrée, avec les personnages de
+ * test (ensureTestData) et un Google imité.
+ */
+type App = ReturnType<typeof import('./app').createApp>;
+type Prisma = typeof import('@/lib/db/prisma').default;
+
+let app: App;
+let prisma: Prisma;
+let stop: () => Promise<void>;
+const google = fakeGoogle();
+
+const INDEX_HTML =
+  '<!doctype html><html lang="fr"><head><title>Lunes d&#x27;Oniria</title></head><body><div id="root"></div></body></html>';
+
+const MJ = 'test-user-mj';
+const JOUEUSE = 'test-user-joueuse';
+const JOUEUR = 'test-user-joueur';
+
+beforeAll(async () => {
+  ({ stop } = await startTestDatabase());
+  // Après startTestDatabase : le client Prisma lit l'URL de la base de test.
+  prisma = (await import('@/lib/db/prisma')).default;
+  const { createApp } = await import('./app');
+  const { ensureTestData } = await import('@/lib/server/test-data');
+  await ensureTestData(prisma);
+  app = createApp({
+    google: google.oauth,
+    origin: undefined,
+    checkDatabase: async () => {
+      await prisma.$queryRaw`SELECT 1`;
+    },
+    indexHtml: () => INDEX_HTML,
+  });
+}, 120_000);
+
+afterAll(async () => {
+  await prisma?.$disconnect();
+  await stop?.();
+});
+
+/** Cookie d'une session ouverte en base pour `userId`. */
+const sessionOf = async (userId: string, expiresInMs = 86_400_000 * 30) => {
+  const sessionToken = `token-${userId}-${Math.random()}`;
+  await prisma.session.create({
+    data: {
+      sessionToken,
+      userId,
+      expires: new Date(Date.now() + expiresInMs),
+    },
+  });
+  return `authjs.session-token=${sessionToken}`;
+};
+
+const call = async (
+  path: string,
+  {
+    as,
+    method = 'GET',
+    body,
+    cookie,
+  }: { as?: string; method?: string; body?: unknown; cookie?: string } = {},
+) => {
+  const headers: Record<string, string> = {};
+  const cookies = [cookie, as ? await sessionOf(as) : undefined].filter(
+    Boolean,
+  );
+  if (cookies.length) headers.Cookie = cookies.join('; ');
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  return app.request(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+};
+
+const sheetOf = async (userId: string) =>
+  prisma.sheet.findFirstOrThrow({ where: { userId }, select: { id: true } });
+
+describe('santé', () => {
+  it('répond 200 quand la base répond', async () => {
+    const res = await call('/api/health');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: 'ok' });
+  });
+});
+
+describe('session', () => {
+  it('null sans cookie', async () => {
+    const res = await call('/api/auth/session');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toBeNull();
+  });
+
+  it('la session au format de useSession()', async () => {
+    const res = await call('/api/auth/session', { as: MJ });
+    const body = await res.json();
+    expect(body).toMatchObject({
+      user: {
+        id: MJ,
+        name: 'MJ de test',
+        email: 'mj@test.oniria.invalid',
+        role: 'ADMIN',
+      },
+    });
+    expect(Object.keys(body.user).sort()).toEqual(
+      ['email', 'id', 'image', 'name', 'role'].sort(),
+    );
+    expect(new Date(body.expires).valueOf()).toBeGreaterThan(Date.now());
+    expect(res.headers.get('Cache-Control')).toBe(
+      'private, no-cache, no-store',
+    );
+  });
+
+  it('expirée : supprimée en base et cookie effacé', async () => {
+    const cookie = await sessionOf(JOUEUSE, -1000);
+    const res = await call('/api/auth/session', { cookie });
+    expect(await res.json()).toBeNull();
+    expect(res.headers.get('Set-Cookie')).toMatch(/authjs\.session-token=;/);
+    const token = cookie.split('=')[1];
+    expect(
+      await prisma.session.findUnique({ where: { sessionToken: token } }),
+    ).toBeNull();
+  });
+
+  it('prolongée de 30 jours une fois par jour, comme Auth.js', async () => {
+    // Échéance dans 20 jours : vue il y a plus d'un jour.
+    const cookie = await sessionOf(JOUEUSE, 20 * 86_400_000);
+    const token = cookie.split('=')[1];
+    await call('/api/auth/session', { cookie });
+    const row = await prisma.session.findUniqueOrThrow({
+      where: { sessionToken: token },
+    });
+    expect(row.expires.valueOf()).toBeGreaterThan(Date.now() + 29 * 86_400_000);
+  });
+
+  it('déconnexion : session supprimée, cookie effacé', async () => {
+    const cookie = await sessionOf(JOUEUSE);
+    const res = await call('/api/auth/signout', { method: 'POST', cookie });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Set-Cookie')).toMatch(/authjs\.session-token=;/);
+    const after = await call('/api/auth/session', { cookie });
+    expect(await after.json()).toBeNull();
+  });
+});
+
+describe('connexion Google', () => {
+  /** Aller chez Google, puis retour avec `code`, en gardant les cookies. */
+  const signIn = async (
+    callbackUrl?: string,
+    tamper?: (s: string) => string,
+  ) => {
+    const start = await call(
+      `/api/auth/signin/google${callbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ''}`,
+    );
+    expect(start.status).toBe(302);
+    const location = new URL(start.headers.get('Location') ?? '');
+    expect(location.origin).toBe('https://accounts.google.test');
+    expect(location.searchParams.get('redirect_uri')).toBe(
+      'http://localhost/api/auth/callback/google',
+    );
+    const cookies = start.headers
+      .getSetCookie()
+      .map((line) => line.split(';')[0])
+      .join('; ');
+    const state = location.searchParams.get('state') ?? '';
+    return call(
+      `/api/auth/callback/google?code=le-code&state=${tamper ? tamper(state) : state}`,
+      { cookie: cookies },
+    );
+  };
+
+  const sessionCookieOf = (res: Response) =>
+    res.headers
+      .getSetCookie()
+      .find(
+        (line) =>
+          line.startsWith('authjs.session-token=') &&
+          !line.startsWith('authjs.session-token=;'),
+      )
+      ?.split(';')[0];
+
+  it('adresse whitelistée (casse ignorée) : compte créé, lié, connecté', async () => {
+    await prisma.whitelist.create({ data: { email: 'nouvelle@exemple.fr' } });
+    google.next = {
+      sub: 'google-nouvelle',
+      email: 'Nouvelle@Exemple.fr',
+      name: 'Nouvelle',
+      picture: 'https://exemple.fr/photo.png',
+    };
+
+    const res = await signIn('/sheet/abc');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toBe('/sheet/abc');
+    const cookie = sessionCookieOf(res);
+    expect(cookie).toBeDefined();
+
+    const session = await (await call('/api/auth/session', { cookie })).json();
+    expect(session.user).toMatchObject({
+      name: 'Nouvelle',
+      email: 'Nouvelle@Exemple.fr',
+      image: 'https://exemple.fr/photo.png',
+      role: 'USER',
+    });
+    const account = await prisma.account.findUniqueOrThrow({
+      where: {
+        provider_providerAccountId: {
+          provider: 'google',
+          providerAccountId: 'google-nouvelle',
+        },
+      },
+    });
+    expect(account).toMatchObject({
+      userId: session.user.id,
+      type: 'oidc',
+      access_token: 'access',
+      token_type: 'bearer',
+    });
+
+    // Deuxième connexion : le même utilisateur, pas un nouveau.
+    const again = await signIn();
+    expect(again.headers.get('Location')).toBe('/');
+    expect(
+      await prisma.user.count({ where: { email: 'Nouvelle@Exemple.fr' } }),
+    ).toBe(1);
+  });
+
+  it('adresse hors whitelist : /?error=AccessDenied, aucun compte créé', async () => {
+    google.next = { sub: 'google-intrus', email: 'intrus@exemple.fr' };
+    const res = await signIn();
+    expect(res.headers.get('Location')).toBe('/?error=AccessDenied');
+    expect(sessionCookieOf(res)).toBeUndefined();
+    expect(
+      await prisma.user.count({ where: { email: 'intrus@exemple.fr' } }),
+    ).toBe(0);
+  });
+
+  it('adresse déjà prise par un autre compte : refus, comme Auth.js', async () => {
+    await prisma.whitelist.create({
+      data: { email: 'joueur@test.oniria.invalid' },
+    });
+    google.next = { sub: 'google-autre', email: 'joueur@test.oniria.invalid' };
+    const res = await signIn();
+    expect(res.headers.get('Location')).toBe('/?error=OAuthAccountNotLinked');
+  });
+
+  it('état falsifié ou échec chez Google : /?error=OAuthCallbackError', async () => {
+    google.next = { sub: 'google-nouvelle', email: 'nouvelle@exemple.fr' };
+    const tampered = await signIn(undefined, (state) => `${state}x`);
+    expect(tampered.headers.get('Location')).toBe('/?error=OAuthCallbackError');
+
+    google.next = null;
+    const failed = await signIn();
+    expect(failed.headers.get('Location')).toBe('/?error=OAuthCallbackError');
+  });
+
+  it('ne renvoie jamais vers un autre site après connexion', async () => {
+    google.next = { sub: 'google-nouvelle', email: 'nouvelle@exemple.fr' };
+    const res = await signIn('https://ailleurs.example/piege');
+    expect(res.headers.get('Location')).toBe('/');
+  });
+});
+
+describe('connexion de test', () => {
+  it('404 si elle n’est pas activée', async () => {
+    delete process.env.ENABLE_TEST_LOGIN;
+    expect((await call('/api/test-login?as=mj')).status).toBe(404);
+  });
+
+  it('ouvre une session pour le compte demandé', async () => {
+    process.env.ENABLE_TEST_LOGIN = 'true';
+    try {
+      expect((await call('/api/test-login?as=inconnu')).status).toBe(400);
+      const res = await call('/api/test-login?as=joueuse');
+      expect(res.status).toBe(307);
+      const cookie = res.headers.get('Set-Cookie')?.split(';')[0];
+      const session = await (
+        await call('/api/auth/session', { cookie })
+      ).json();
+      expect(session.user.id).toBe(JOUEUSE);
+    } finally {
+      delete process.env.ENABLE_TEST_LOGIN;
+    }
+  });
+});
+
+describe('droits', () => {
+  it('401 sans session', async () => {
+    for (const path of [
+      '/api/sheets',
+      '/api/catalog',
+      '/api/teams',
+      '/api/whitelist',
+      '/api/me/preferences',
+    ]) {
+      const res = await call(path);
+      expect(res.status, path).toBe(401);
+      expect(await res.json()).toEqual({ error: 'Non connecté.' });
+    }
+  });
+
+  it('403 pour modifier ou supprimer la fiche d’un autre', async () => {
+    const { id } = await sheetOf(JOUEUSE);
+    const patch = await call(`/api/sheets/${id}`, {
+      as: JOUEUR,
+      method: 'PATCH',
+      body: { name: 'Volée' },
+    });
+    expect(patch.status).toBe(403);
+    expect(await patch.json()).toEqual({
+      error: "Cette fiche ne t'appartient pas.",
+    });
+    const del = await call(`/api/sheets/${id}`, {
+      as: JOUEUR,
+      method: 'DELETE',
+    });
+    expect(del.status).toBe(403);
+  });
+
+  it('403 sur les tables et la whitelist pour un joueur', async () => {
+    for (const path of ['/api/teams', '/api/whitelist']) {
+      const res = await call(path, { as: JOUEUR });
+      expect(res.status, path).toBe(403);
+      expect(await res.json()).toEqual({ error: 'Réservé aux MJ.' });
+    }
+  });
+
+  it('404 pour une fiche ou une table introuvable', async () => {
+    const sheet = await call('/api/sheets/inconnue', { as: JOUEUR });
+    expect(sheet.status).toBe(404);
+    expect(await sheet.json()).toEqual({ error: 'Fiche introuvable.' });
+    const team = await call('/api/teams/inconnue', { as: MJ });
+    expect(team.status).toBe(404);
+    expect((await call('/api/inconnue', { as: MJ })).status).toBe(404);
+  });
+
+  it('le MJ modifie la fiche d’un autre', async () => {
+    const { id } = await sheetOf(JOUEUR);
+    const res = await call(`/api/sheets/${id}`, {
+      as: MJ,
+      method: 'PATCH',
+      body: { notes: 'Vu par le MJ.' },
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json()).notes).toBe('Vu par le MJ.');
+  });
+});
+
+describe('fiches', () => {
+  it('liste, création, lecture, modification, suppression', async () => {
+    const list = await (await call('/api/sheets', { as: JOUEUSE })).json();
+    expect(list.own.length).toBeGreaterThan(0);
+
+    const created = await (
+      await call('/api/sheets', {
+        as: JOUEUSE,
+        method: 'POST',
+        body: { name: '  Iris  ' },
+      })
+    ).json();
+    expect(created).toMatchObject({
+      name: 'Iris',
+      userId: JOUEUSE,
+      aspect: null,
+    });
+
+    const read = await call(`/api/sheets/${created.id}`, { as: JOUEUR });
+    expect(read.status).toBe(200);
+    expect((await read.json()).name).toBe('Iris');
+
+    const patched = await call(`/api/sheets/${created.id}`, {
+      as: JOUEUSE,
+      method: 'PATCH',
+      body: { name: '' },
+    });
+    expect((await patched.json()).name).toBe('Sans nom');
+
+    const item = await call(`/api/sheets/${created.id}/amee`, {
+      as: JOUEUSE,
+      method: 'POST',
+      body: { name: 'Peur du noir' },
+    });
+    expect(item.status).toBe(200);
+    expect((await item.json()).name).toBe('Peur du noir');
+
+    const del = await call(`/api/sheets/${created.id}`, {
+      as: JOUEUSE,
+      method: 'DELETE',
+    });
+    expect(del.status).toBe(200);
+    expect(await del.json()).toBeNull();
+    expect(
+      (await call(`/api/sheets/${created.id}`, { as: JOUEUSE })).status,
+    ).toBe(404);
+  });
+
+  it('JSON invalide : 400', async () => {
+    const { id } = await sheetOf(JOUEUSE);
+    const res = await app.request(`/api/sheets/${id}`, {
+      method: 'PATCH',
+      headers: {
+        Cookie: await sessionOf(JOUEUSE),
+        'Content-Type': 'application/json',
+      },
+      body: '{',
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'JSON invalide.' });
+  });
+
+  it('XP : le MJ attribue, le joueur non', async () => {
+    const { id } = await sheetOf(JOUEUR);
+    const denied = await call(`/api/sheets/${id}/xp`, {
+      as: JOUEUR,
+      method: 'POST',
+      body: { feel: 1 },
+    });
+    expect(denied.status).toBe(403);
+    const granted = await call(`/api/sheets/${id}/xp`, {
+      as: MJ,
+      method: 'POST',
+      body: { feel: 1, label: 'Séance' },
+    });
+    expect(granted.status).toBe(200);
+    const state = await granted.json();
+    expect(
+      state.xpEntries.some((e: { label: string }) => e.label === 'Séance'),
+    ).toBe(true);
+  });
+
+  it('export PDF d’une fiche', async () => {
+    const { id } = await sheetOf(JOUEUSE);
+    const res = await call(`/api/sheets/${id}/pdf`, { as: JOUEUR });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('application/pdf');
+    expect(res.headers.get('Content-Disposition')).toMatch(/attachment/);
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
+    expect(Number(res.headers.get('Content-Length'))).toBe(bytes.byteLength);
+  }, 60_000);
+});
+
+describe('tables', () => {
+  it('création, membres, XP de table, suppression', async () => {
+    const team = await (
+      await call('/api/teams', {
+        as: MJ,
+        method: 'POST',
+        body: { name: 'La Lune' },
+      })
+    ).json();
+    expect(team.name).toBe('La Lune');
+
+    const { id: sheetId } = await sheetOf(JOUEUSE);
+    const added = await call(`/api/teams/${team.id}/members`, {
+      as: MJ,
+      method: 'POST',
+      body: { sheetId },
+    });
+    expect(added.status).toBe(200);
+
+    const read = await (await call(`/api/teams/${team.id}`, { as: MJ })).json();
+    expect(read.members.map((m: { id: string }) => m.id)).toEqual([sheetId]);
+
+    const xp = await call(`/api/teams/${team.id}/xp`, {
+      as: MJ,
+      method: 'POST',
+      body: { live: 1 },
+    });
+    expect(await xp.json()).toEqual({ count: 1 });
+
+    const removed = await call(`/api/teams/${team.id}/members/${sheetId}`, {
+      as: MJ,
+      method: 'DELETE',
+    });
+    expect(removed.status).toBe(200);
+
+    const del = await call(`/api/teams/${team.id}`, {
+      as: MJ,
+      method: 'DELETE',
+    });
+    expect(del.status).toBe(200);
+    expect((await call(`/api/teams/${team.id}`, { as: MJ })).status).toBe(404);
+  });
+});
+
+describe('whitelist', () => {
+  it('ajout normalisé, doublon refusé (409), suppression', async () => {
+    const added = await call('/api/whitelist', {
+      as: MJ,
+      method: 'POST',
+      body: { email: '  Ami@Exemple.FR ' },
+    });
+    expect(added.status).toBe(200);
+    const row = await added.json();
+    expect(row.email).toBe('ami@exemple.fr');
+
+    const dup = await call('/api/whitelist', {
+      as: MJ,
+      method: 'POST',
+      body: { email: 'ami@exemple.fr' },
+    });
+    expect(dup.status).toBe(409);
+
+    const bad = await call('/api/whitelist', {
+      as: MJ,
+      method: 'POST',
+      body: { email: 'pas-une-adresse' },
+    });
+    expect(bad.status).toBe(400);
+
+    const del = await call(`/api/whitelist/${row.id}`, {
+      as: MJ,
+      method: 'DELETE',
+    });
+    expect(del.status).toBe(200);
+  });
+});
+
+describe('catalogue, propriétés, réglages', () => {
+  it('catalogue pour toute personne connectée', async () => {
+    const res = await call('/api/catalog', { as: JOUEUR });
+    expect(res.status).toBe(200);
+    expect(Object.keys(await res.json()).length).toBeGreaterThan(0);
+  });
+
+  it('propriété : un joueur lit, seul le MJ ajoute', async () => {
+    expect((await call('/api/properties', { as: JOUEUR })).status).toBe(200);
+    const denied = await call('/api/properties', {
+      as: JOUEUR,
+      method: 'POST',
+      body: { name: 'Lourde' },
+    });
+    expect(denied.status).toBe(403);
+    const created = await call('/api/properties', {
+      as: MJ,
+      method: 'POST',
+      body: { name: 'Lourde' },
+    });
+    expect((await created.json()).name).toBe('Lourde');
+  });
+
+  it('réglages : fusionnés et relus', async () => {
+    const patched = await call('/api/me/preferences', {
+      as: JOUEUSE,
+      method: 'PATCH',
+      body: { theme: 'light' },
+    });
+    expect((await patched.json()).theme).toBe('light');
+    const read = await (
+      await call('/api/me/preferences', { as: JOUEUSE })
+    ).json();
+    expect(read.theme).toBe('light');
+  });
+});
+
+describe('pages', () => {
+  /** Les données injectées dans index.html. */
+  const pageData = async (res: Response) => {
+    const html = await res.text();
+    const match = html.match(
+      /<script id="oniria-data" type="application\/json">(.*?)<\/script><\/head>/,
+    );
+    expect(match).not.toBeNull();
+    return JSON.parse(match?.[1] ?? 'null');
+  };
+
+  it('accueil sans session : pas de fiches, pas de session', async () => {
+    const res = await call('/');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toMatch(/text\/html/);
+    expect(await pageData(res)).toEqual({
+      session: null,
+      fallback: {},
+      testLogin: false,
+    });
+  });
+
+  it('accueil connecté : la session et la liste des fiches', async () => {
+    const data = await pageData(await call('/', { as: JOUEUSE }));
+    expect(data.session.user.id).toBe(JOUEUSE);
+    expect(data.fallback['/api/sheets'].own.length).toBeGreaterThan(0);
+  });
+
+  it('fiche : redirige vers l’accueil sans session, 404 si introuvable', async () => {
+    const { id } = await sheetOf(JOUEUSE);
+    const anonymous = await call(`/sheet/${id}`);
+    expect(anonymous.status).toBe(307);
+    expect(anonymous.headers.get('Location')).toBe('/');
+
+    const data = await pageData(await call(`/sheet/${id}`, { as: JOUEUR }));
+    expect(data.fallback[`/api/sheets/${id}`].id).toBe(id);
+
+    const missing = await call('/sheet/inconnue', { as: JOUEUR });
+    expect(missing.status).toBe(404);
+    expect((await pageData(missing)).notFound).toBe(true);
+  });
+
+  it('pages du MJ : redirection pour un joueur, données pour le MJ', async () => {
+    for (const path of ['/team', '/whitelist', '/team/x']) {
+      const res = await call(path, { as: JOUEUR });
+      expect(res.status, path).toBe(307);
+    }
+    const team = await pageData(await call('/team', { as: MJ }));
+    expect(Array.isArray(team.fallback['/api/teams'])).toBe(true);
+    const whitelist = await pageData(await call('/whitelist', { as: MJ }));
+    expect(Array.isArray(whitelist.fallback['/api/whitelist'])).toBe(true);
+  });
+
+  it('chemin inconnu : 404 avec la session', async () => {
+    const res = await call('/nulle-part', { as: JOUEUSE });
+    expect(res.status).toBe(404);
+    const data = await pageData(res);
+    expect(data).toMatchObject({
+      notFound: true,
+      session: { user: { id: JOUEUSE } },
+    });
+  });
+
+  it('/api/page-data : mêmes données et mêmes gardes, pour la navigation', async () => {
+    const page = async (path: string, as?: string) => {
+      const res = await call(
+        `/api/page-data?path=${encodeURIComponent(path)}`,
+        { as },
+      );
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('Cache-Control')).toMatch(/no-store/);
+      return res.json();
+    };
+    const { id } = await sheetOf(JOUEUSE);
+    expect(await page(`/sheet/${id}`)).toEqual({ redirect: '/' });
+    expect(await page('/team', JOUEUR)).toEqual({ redirect: '/' });
+    const sheet = await page(`/sheet/${id}`, JOUEUR);
+    expect(sheet.session.user.id).toBe(JOUEUR);
+    expect(sheet.fallback[`/api/sheets/${id}`].id).toBe(id);
+    expect(await page('/sheet/inconnue', JOUEUR)).toMatchObject({
+      notFound: true,
+    });
+    expect(await page('/nulle-part')).toMatchObject({ notFound: true });
+  });
+
+  it('les données ne peuvent pas fermer la balise <script>', async () => {
+    const { injectPageData } = await import('./feature/pages/pages');
+    const html = injectPageData(INDEX_HTML, {
+      session: null,
+      fallback: { x: '</script><script>alert(1)</script>' },
+      testLogin: false,
+    });
+    expect(html).not.toContain('</script><script>alert(1)');
+  });
+});

@@ -4,8 +4,8 @@ Application de gestion des fiches de personnages et des tables de jeu pour le
 JdR **Oniria**. Elle reprend les règles du tableur de référence
 « Lunes d'Oniria - Fiches de personnages » (onglet _Modèle_).
 
-Stack : Node.js 26, Next.js 16 (App Router), React 19 avec React Compiler,
-MUI 9, Prisma 7 + PostgreSQL, Auth.js v5 (Google), SWR.
+Stack : Node.js 26, React 19 avec React Compiler, Vite (React Router), MUI 9,
+SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
 
 ## Fonctionnalités
 
@@ -163,12 +163,14 @@ sont conservées (« XP reprise » et « Dépenses antérieures »).
 
 ## Développement
 
-Prérequis : Node.js 26, PostgreSQL. Yarn 4 est fourni par le dépôt
-(`.yarn/releases`, déclaré dans `.yarnrc.yml`) : n'importe quel `yarn` installé
-l'utilise automatiquement.
+Prérequis : Node.js 26, PostgreSQL, pnpm (version fixée par `packageManager`
+dans `package.json` ; `npm install --global corepack` puis `corepack enable`).
+L'outillage (formatage, lint, types, tests) est [Vite+](https://viteplus.dev) :
+`vp`, configuré dans `vite.config.ts`.
 
 ```bash
-yarn install
+pnpm install
+pnpm prisma:generate   # client Prisma dans src/generated/prisma (ignoré par git)
 ```
 
 Créer un fichier `.env` :
@@ -176,17 +178,18 @@ Créer un fichier `.env` :
 ```bash
 POSTGRES_PRISMA_URL=postgresql://user:password@localhost:5432/oniria
 POSTGRES_URL_NON_POOLING=postgresql://user:password@localhost:5432/oniria
-AUTH_SECRET=...            # npx auth secret
+# ou, à la place des deux : DATABASE_URL=postgresql://… (src/lib/db/url.ts)
 AUTH_GOOGLE_ID=...
 AUTH_GOOGLE_SECRET=...
 ```
 
 ```bash
-yarn prisma:push   # crée / met à jour les tables
-yarn prisma:seed   # remplit les catalogues de règles
-yarn dev           # http://localhost:3000
-yarn test          # tests des règles et de la validation
-yarn lint
+pnpm prisma:push   # crée / met à jour les tables
+pnpm prisma:seed   # remplit les catalogues de règles
+pnpm dev:api       # l'API (Hono), port 3001
+pnpm dev           # le front (Vite), http://localhost:3000, /api vers l'API
+pnpm test          # tests des règles et de la validation
+pnpm check         # formatage, lint et types
 node scripts/pdf-samples.mjs   # PDF d'exemple dans .pdf-samples/
 ```
 
@@ -194,18 +197,18 @@ L'export PDF se relit sur des fiches fictives (`src/lib/pdf/fixtures.ts`) :
 `node scripts/pdf-samples.mjs` les compose, avec la table de test, dans
 `.pdf-samples/` (ignoré par git). Les composants du PDF n'ont ni état ni
 hook et commencent par `'use no memo';` : react-pdf a sa propre copie de
-React (paquet externe, `serverExternalPackages`), où les mémos du React
+React (paquet externe, `deps.neverBundle` de `vite.config.ts`), où les mémos du React
 Compiler planteraient. Les polices viennent des paquets `@fontsource`,
 lues sur le disque et embarquées avec la fonction
-(`outputFileTracingIncludes`). Le portrait et les images des notes sont
+(`includeFiles` dans `vercel.json`). Le portrait et les images des notes sont
 lus par le serveur : `src/lib/pdf/safe-fetch.ts` refuse toute adresse
 interne.
 
 Pour devenir MJ : ajouter son email dans la table `Whitelist`, se connecter une
 première fois, puis passer `role` à `ADMIN` dans la table `users`
-(`yarn prisma:studio`).
+(`pnpm prisma:studio`).
 
-Le React Compiler (`reactCompiler` dans `next.config.mjs`) mémorise les
+Le React Compiler (`reactCompilerPreset` dans `vite.config.ts`) mémorise les
 composants : un −/+ ne redessine que ce qui change. Il lit dès le rendu les
 valeurs qu'un gestionnaire d'événement utilise. Comme `strictNullChecks` est
 désactivé, TypeScript ne signale pas une valeur qui peut être nulle : dans un
@@ -254,10 +257,17 @@ En production, la baseline n'est posée que si, en plus,
 seulement ; à retirer ensuite). On peut aussi la poser à la main :
 
 ```bash
-npx prisma migrate resolve --applied 0_baseline
+pnpm exec prisma migrate resolve --applied 0_baseline
 ```
 
-En développement : `yarn prisma:migrate` crée une nouvelle migration.
+En développement : `pnpm prisma:migrate` crée une nouvelle migration.
+
+Hors de la CLI Prisma (image Docker, à venir), `server/db/migrate.ts` applique
+ces mêmes migrations en tenant `_prisma_migrations` exactement comme
+`prisma migrate deploy` (même verrou, mêmes lignes) ; il refuse une base qui a
+des tables sans historique, ou une migration en échec. Un test le compare à
+`prisma migrate deploy` sur une base vide (PGlite, ou le Postgres de
+`TEST_DATABASE_URL`).
 
 ### Connexion et données de test
 
@@ -268,8 +278,31 @@ validés avec de l'XP à dépenser ; un PNJ resté en création) et une « Table
 test » sont créés. En local :
 
 ```bash
-yarn prisma:seed-test
+pnpm prisma:seed-test
 ```
+
+### Serveur Hono
+
+`server/` contient le serveur : l'API sous `/api`, la connexion Google
+(Arctic, sur les tables et le cookie d'Auth.js) et les pages (index.html avec
+la session et les données de la page, `server/feature/pages`). Le front
+(`src/main.tsx`, React Router) lit ces données ; à chaque navigation, il les
+redemande à `/api/page-data`, avec les mêmes redirections.
+
+```bash
+pnpm build && pnpm build:server   # dist/ (front) et dist-server/ (serveur)
+pnpm start                        # PORT (3000), DATABASE_URL, AUTH_GOOGLE_ID/SECRET
+```
+
+Sur Vercel, l'API est une seule fonction (`api/server.js`, qui charge
+`dist-server/vercel.js`) : `vercel.json` y réécrit `/api/*` et sert
+`index.html` tel quel pour les pages, qui demandent alors leurs données à
+`/api/page-data`.
+
+Variables propres au serveur : `ONIRIA_ORIGIN` (origine publique, pour
+l'URL de retour de Google ; sinon celle de la requête), `DB_MIGRATE=1`
+(applique les migrations au démarrage), `STATIC_ROOT` (front construit,
+`./dist`).
 
 ## Catalogues de règles
 
@@ -279,7 +312,7 @@ descriptions et prérequis) sont des catalogues définis dans
 [`prisma/seeds`](prisma/seeds). Pour les créer ou les mettre à jour :
 
 ```bash
-yarn prisma:seed
+pnpm prisma:seed
 ```
 
 Le seed n'utilise que des `upsert` : on peut le relancer sans créer de

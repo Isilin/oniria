@@ -1,18 +1,12 @@
-'use client';
-
 import { useSheet } from '@/lib/hooks/use-sheet';
 import type { MDXEditorMethods } from '@mdxeditor/editor';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
-import dynamic from 'next/dynamic';
 import { useSnackbar } from 'notistack';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 // L'éditeur pèse plus que tout le reste de la fiche : chargé à part.
-const MarkdownEditor = dynamic(() => import('./_shared/mdx-editor'), {
-  ssr: false,
-  loading: () => <CircularProgress sx={{ m: 2 }} />,
-});
+const MarkdownEditor = lazy(() => import('./_shared/mdx-editor'));
 
 /** Commence à télécharger l'éditeur, ex. au survol de l'onglet Notes. */
 export const preloadEditor = () => {
@@ -71,14 +65,16 @@ const NotesCard = ({ id }: { id: string }) => {
   }
 
   return (
-    <MarkdownEditor
-      markdown={draft ?? saved}
-      onChange={handleChange}
-      onBlur={handleBlur}
-      changed={changed}
-      readOnly={!canEdit}
-      editorRef={editorRef}
-    />
+    <Suspense fallback={<CircularProgress sx={{ m: 2 }} />}>
+      <MarkdownEditor
+        markdown={draft ?? saved}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        changed={changed}
+        readOnly={!canEdit}
+        editorRef={editorRef}
+      />
+    </Suspense>
   );
 };
 

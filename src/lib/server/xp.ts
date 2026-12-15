@@ -33,7 +33,7 @@ import {
   xpTotals,
 } from '@/lib/rules/xp';
 import { INT_LIMIT } from '@/lib/sheet/fields';
-import { Prisma, Role } from '@prisma/client';
+import { Prisma, Role } from '@/generated/prisma/client';
 import { randomUUID } from 'node:crypto';
 
 export type Tx = Prisma.TransactionClient;

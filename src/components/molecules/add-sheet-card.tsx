@@ -1,5 +1,3 @@
-'use client';
-
 import { useState } from 'react';
 import CreateSheetDialog from '../organisms/create-sheet-dialog';
 import AddCard from './add-card';

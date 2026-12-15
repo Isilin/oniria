@@ -1,0 +1,20 @@
+/*
+ * Polices servies par l'application (@fontsource, sous-ensemble latin, comme
+ * next/font avant). Ce que le joueur écrit est manuscrit (Caveat) ; ce que
+ * les règles impriment est tapé à la machine (Courier Prime), les titres
+ * frappés au tampon (Special Elite). Mêmes variables qu'avec next/font.
+ */
+@import '@fontsource/caveat/latin-400.css';
+@import '@fontsource/caveat/latin-500.css';
+@import '@fontsource/caveat/latin-600.css';
+@import '@fontsource/caveat/latin-700.css';
+/* Pas d'italique dans le texte tapé (DESIGN.md) : seulement le romain. */
+@import '@fontsource/courier-prime/latin-400.css';
+@import '@fontsource/courier-prime/latin-700.css';
+@import '@fontsource/special-elite/latin-400.css';
+
+:root {
+  --font-hand: 'Caveat';
+  --font-type: 'Courier Prime';
+  --font-stamp: 'Special Elite';
+}
