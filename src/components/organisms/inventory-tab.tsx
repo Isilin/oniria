@@ -231,7 +231,11 @@ const InventoryTab = ({ id }: { id: string }) => {
       <Prerequisite
         id={id}
         row={row}
-        hybrid={collection === 'meleeWeapons'}
+        hybrid={
+          collection === 'meleeWeapons' &&
+          (row.prerequisite_value_alt != null ||
+            !!row.properties?.some((p) => p.name === 'Hybride'))
+        }
         onChange={(patch) => updateItem(collection, row.id, patch)}
       />
     ),
@@ -355,7 +359,8 @@ const InventoryTab = ({ id }: { id: string }) => {
                 );
                 return range == null
                   ? undefined
-                  : `×${row.range_factor as number} (${range} m)`;
+                  : // Insécables : la valeur tient sur une ligne.
+                    `×${row.range_factor as number}\u00a0(${range}\u00a0m)`;
               },
             },
             {

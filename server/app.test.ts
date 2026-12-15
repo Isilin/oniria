@@ -399,6 +399,74 @@ describe('fiches', () => {
     ).toBe(404);
   });
 
+  it('compétences : prérequis en groupes, prérequis écrit réservé au MJ', async () => {
+    const skill = (
+      name: string,
+      degree: 'BASE' | 'TECHNIQUE' | 'SEQUENCE',
+      extra = {},
+    ) =>
+      prisma.skill.create({
+        data: { name, category: 'Essai', type: 'MARTIAL', degree, ...extra },
+      });
+    const base = await skill('Base essai', 'BASE');
+    const left = await skill('Gauche', 'TECHNIQUE');
+    const right = await skill('Droite', 'TECHNIQUE');
+    const sequence = await skill('Gauche-droite', 'SEQUENCE');
+    const mentor = await skill('Palier essai', 'TECHNIQUE', {
+      requirement: 'Mentor',
+    });
+    await prisma.skillPrerequisite.createMany({
+      data: [
+        { skillId: left.id, prerequisiteId: base.id, group: 0 },
+        { skillId: right.id, prerequisiteId: base.id, group: 0 },
+        // Un enchaînement : les deux techniques (un groupe chacune).
+        { skillId: sequence.id, prerequisiteId: left.id, group: 0 },
+        { skillId: sequence.id, prerequisiteId: right.id, group: 1 },
+      ],
+    });
+
+    // Une fiche en création : rien à payer.
+    const sheet = await (
+      await call('/api/sheets', {
+        as: JOUEUSE,
+        method: 'POST',
+        body: { name: 'Essai' },
+      })
+    ).json();
+    const add = (skillId: string, as = JOUEUSE) =>
+      call(`/api/sheets/${sheet.id}/skills`, {
+        as,
+        method: 'POST',
+        body: { skillId },
+      });
+
+    for (const id of [base.id, left.id]) {
+      expect((await add(id)).status).toBe(200);
+    }
+    const early = await add(sequence.id);
+    expect(early.status).toBe(400);
+    expect((await early.json()).error).toMatch(/Droite/);
+    expect((await add(right.id)).status).toBe(200);
+    expect((await add(sequence.id)).status).toBe(200);
+
+    // Une technique dont l'enchaînement dépend ne se retire pas.
+    const owned = await prisma.sheetSkill.findFirstOrThrow({
+      where: { sheetId: sheet.id, skillId: right.id },
+    });
+    const blocked = await call(`/api/sheets/${sheet.id}/skills/${owned.id}`, {
+      as: JOUEUSE,
+      method: 'DELETE',
+    });
+    expect(blocked.status).toBe(409);
+    expect((await blocked.json()).error).toMatch(/Gauche-droite/);
+
+    // Prérequis écrit : le MJ seul.
+    const denied = await add(mentor.id);
+    expect(denied.status).toBe(403);
+    expect((await denied.json()).error).toMatch(/Mentor/);
+    expect((await add(mentor.id, MJ)).status).toBe(200);
+  });
+
   it('JSON invalide : 400', async () => {
     const { id } = await sheetOf(JOUEUSE);
     const res = await app.request(`/api/sheets/${id}`, {

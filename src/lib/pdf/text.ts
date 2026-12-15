@@ -14,6 +14,8 @@ export const pdfText = (value: unknown) => {
     String(value)
       // Espace fine insécable (milliers en fr-FR, « : ») : l'insécable simple.
       .replace(/\u202f/g, '\u00a0')
+      // Pas de flèche non plus (ligne d'une technique : « condition → effet »).
+      .replace(/\s*→\s*/g, '\u00a0: ')
       .replace(PICTOGRAPHS, '')
       // Un émoji retiré entre deux mots laisse deux espaces.
       .replace(/ {2,}/g, ' ')
