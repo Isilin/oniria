@@ -176,6 +176,9 @@ const CORWIN: DemoCharacter = {
     ['Lutte', 'Parade'],
     ['Ambidextrie', '-'],
     ['Ambidextrie', 'Arme blanche'],
+    ['Armes blanches', 'Une main'],
+    ['Armes blanches', 'Haches'],
+    ['Haches', 'Demi-lune'],
   ],
   meleeWeapons: [
     {
@@ -186,6 +189,17 @@ const CORWIN: DemoCharacter = {
       prerequisite_stat: 'strength',
       prerequisite_value: 40,
       quality: 2,
+    },
+    {
+      name: 'Épée bâtarde',
+      damage: 5,
+      extend: 1,
+      bulk: 10,
+      solidity: 40,
+      prerequisite_stat: 'strength',
+      prerequisite_value: 50,
+      prerequisite_value_alt: 30,
+      equipped: false,
     },
     {
       name: 'Écu',
@@ -204,6 +218,8 @@ const CORWIN: DemoCharacter = {
       protection: 18,
       current_protection: 15,
       index: 2,
+      weight: 'MEDIUM',
+      coverage: 'PARTIAL',
       bulk: 25,
       solidity: 30,
       prerequisite_stat: 'vigour',

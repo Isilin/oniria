@@ -1,8 +1,12 @@
 'use no memo';
 
 import { Text, View } from '@react-pdf/renderer';
-import type { CharacteristicValues } from '@/lib/rules';
-import { armorTypeLabel, prerequisiteOf } from '@/lib/sheet/display';
+import { type CharacteristicValues, thrownRange } from '@/lib/rules';
+import {
+  armorCoverageLabel,
+  armorWeightLabel,
+  prerequisiteOf,
+} from '@/lib/sheet/display';
 import type { SheetModel } from '../model';
 import { WarnIcon } from '../ornaments';
 import {
@@ -31,7 +35,10 @@ const Prerequisite = ({
   row: Equipment;
   values: CharacteristicValues;
 }) => {
-  const { stat, text, met, current } = prerequisiteOf(row, values);
+  const { stat, text, met, current, twoHandedOnly } = prerequisiteOf(
+    row,
+    values,
+  );
   return (
     <View style={{ paddingTop: TYPED_CELL_OFFSET }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -50,6 +57,9 @@ const Prerequisite = ({
         <Text style={[s.caption, { fontSize: 6, color: INK.warning }]}>
           {`${stat.label} insuffisante (${current}\u00a0/\u00a0${row.prerequisite_value})`}
         </Text>
+      )}
+      {twoHandedOnly && (
+        <Text style={[s.caption, { fontSize: 6 }]}>À deux mains</Text>
       )}
     </View>
   );
@@ -110,8 +120,12 @@ const RangeWeapon = ({
       ['Pénétration', row.penetration_damage],
       ['Vélocité', row.velocity],
       ['Cadence', row.rate],
-      ['Recharg.', row.reload_rate],
-      ['Courte', row.low_range],
+      [
+        'Courte',
+        row.range_factor
+          ? `${thrownRange(values, row.range_factor)} m`
+          : row.low_range,
+      ],
     ],
     [
       ['Moyenne', row.medium_range],
@@ -242,9 +256,15 @@ export const Inventory = ({ model }: { model: SheetModel }) => {
             number('Max', (a) => a.protection, 26),
             number('Indice', (a) => a.index, 28),
             {
-              label: 'Type',
+              label: 'Poids',
+              width: 46,
+              value: (a) => (a.weight ? armorWeightLabel(a.weight) : null),
+            },
+            {
+              label: 'Couv.',
               width: 40,
-              value: (a) => (a.type ? armorTypeLabel(a.type) : null),
+              value: (a) =>
+                a.coverage ? armorCoverageLabel(a.coverage) : null,
             },
             number('Enc. (%)', (a) => a.bulk),
             number('Solidité', (a) => a.solidity),

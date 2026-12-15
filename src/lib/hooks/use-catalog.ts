@@ -1,4 +1,5 @@
-import { Catalog } from '@/lib/db/sheet';
+import { Catalog, CatalogEquipmentModel } from '@/lib/db/sheet';
+import type { EquipmentKind } from '@/lib/sheet/equipment-models';
 import useSWR from 'swr';
 import fetcher, { request } from '../helpers/swr';
 
@@ -25,6 +26,45 @@ export const useCatalog = () => {
     return property;
   };
 
+  /** Écritures du MJ sur le catalogue d'équipement, puis relecture. */
+  const createModel = async (model: {
+    kind: EquipmentKind;
+    category: string;
+    name: string;
+    data?: Record<string, unknown>;
+  }) => {
+    const created = await request<CatalogEquipmentModel>(
+      'POST',
+      '/api/equipment-models',
+      model,
+    );
+    await mutate();
+    return created;
+  };
+
+  const updateModel = async (
+    id: string,
+    patch: {
+      category?: string;
+      name?: string;
+      data?: Record<string, unknown>;
+      properties?: string[];
+    },
+  ) => {
+    const updated = await request<CatalogEquipmentModel>(
+      'PATCH',
+      `/api/equipment-models/${id}`,
+      patch,
+    );
+    await mutate();
+    return updated;
+  };
+
+  const deleteModel = async (id: string) => {
+    await request('DELETE', `/api/equipment-models/${id}`);
+    await mutate();
+  };
+
   return {
     catalog,
     error,
@@ -32,5 +72,8 @@ export const useCatalog = () => {
     /** Relit les catalogues (après une erreur de lecture). */
     retry: () => mutate(),
     createProperty,
+    createModel,
+    updateModel,
+    deleteModel,
   };
 };

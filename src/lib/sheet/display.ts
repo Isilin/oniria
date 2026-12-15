@@ -100,14 +100,28 @@ export const potentialLabel = (p: { name: string; type: { name: string } }) =>
 /*                                 Équipement                                 */
 /* -------------------------------------------------------------------------- */
 
-export const ARMOR_TYPE_OPTIONS = [
-  { value: 'LOW', label: 'Légère' },
-  { value: 'PARTIAL', label: 'Partielle' },
-  { value: 'FULL', label: 'Complète' },
+/** Poids d'une armure : les trois tableaux du MJ. */
+export const ARMOR_WEIGHT_OPTIONS = [
+  { value: 'LIGHT', label: 'Légère' },
+  { value: 'MEDIUM', label: 'Intermédiaire' },
+  { value: 'HEAVY', label: 'Lourde' },
 ];
 
-export const armorTypeLabel = (type: string | null | undefined) =>
-  ARMOR_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? '-';
+/** Couverture d'une armure : de l'indice 1 à 4 chez le MJ. */
+export const ARMOR_COVERAGE_OPTIONS = [
+  { value: 'MINIMAL', label: 'Minime' },
+  { value: 'PARTIAL', label: 'Partielle' },
+  { value: 'INTEGRAL', label: 'Intégrale' },
+  { value: 'HIGH', label: 'Élevée' },
+];
+
+const optionLabel =
+  (options: { value: string; label: string }[]) =>
+  (value: string | null | undefined) =>
+    options.find((o) => o.value === value)?.label ?? '-';
+
+export const armorWeightLabel = optionLabel(ARMOR_WEIGHT_OPTIONS);
+export const armorCoverageLabel = optionLabel(ARMOR_COVERAGE_OPTIONS);
 
 /** Les caractères qu'un équipement peut exiger, par leur abréviation. */
 export const PREREQUISITE_STAT_OPTIONS = CHARACTERISTICS.map((c) => ({
@@ -117,12 +131,15 @@ export const PREREQUISITE_STAT_OPTIONS = CHARACTERISTICS.map((c) => ({
 
 /**
  * Prérequis d'un équipement : le caractère exigé (s'il y en a un), le texte
- * tapé (« For 40 »), et s'il est rempli par les caractères de la fiche.
+ * tapé (« For 40 », « For 50/30 » pour une arme Hybride), et s'il est rempli
+ * par les caractères de la fiche. Une arme Hybride dont seule la valeur à
+ * deux mains est atteinte reste utilisable, à deux mains seulement.
  */
 export const prerequisiteOf = (
   row: {
     prerequisite_stat?: string | null;
     prerequisite_value?: number | null;
+    prerequisite_value_alt?: number | null;
   },
   values: CharacteristicValues,
 ) => {
@@ -130,14 +147,21 @@ export const prerequisiteOf = (
     CHARACTERISTICS.find(
       (c) => c.key === normalizeStat(row.prerequisite_stat),
     ) ?? null;
+  const alt = row.prerequisite_value_alt;
+  const oneHand = meetsPrerequisite(
+    values,
+    row.prerequisite_stat,
+    row.prerequisite_value,
+  );
+  const twoHands =
+    !oneHand && !!alt && meetsPrerequisite(values, row.prerequisite_stat, alt);
+  const amount = [row.prerequisite_value, alt].filter((v) => v != null);
   return {
     stat,
-    text: stat ? `${stat.abbr} ${row.prerequisite_value ?? ''}`.trim() : '-',
-    met: meetsPrerequisite(
-      values,
-      row.prerequisite_stat,
-      row.prerequisite_value,
-    ),
+    text: stat ? `${stat.abbr} ${amount.join('/')}`.trim() : '-',
+    met: oneHand || twoHands,
+    /** Arme Hybride maniable à deux mains seulement. */
+    twoHandedOnly: twoHands,
     /** Valeur du caractère exigé sur la fiche. */
     current: stat ? values[stat.key] : null,
   };

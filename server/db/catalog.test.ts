@@ -10,6 +10,11 @@ import { PrismaClient } from '@/generated/prisma/client';
 import { checkCatalog } from '../../prisma/seeds/skills/catalog';
 import { SKILL_CATALOG } from '../../prisma/seeds/skills.seed';
 import { seedCatalog } from '../../prisma/seeds';
+import {
+  EQUIPMENT_MODELS,
+  PROPERTIES,
+} from '../../prisma/seeds/equipment/parse';
+import { readEquipmentModel } from '@/lib/sheet/equipment-models';
 import { migrate } from './migrate';
 
 const MIGRATIONS = path.resolve(import.meta.dirname, '../../prisma/migrations');
@@ -39,6 +44,10 @@ INSERT INTO "_SkillDependencies" ("A", "B") VALUES
   ('une', 'epees'), ('lutte', 'poings'), ('ielem', 'canal'), ('canal', 'ench');
 INSERT INTO "SheetSkill" ("id", "sheet_id", "skill_id", "prerequisite_id")
   VALUES ('owned', 's', 'canal', 'ielem');
+INSERT INTO "Armor" ("id", "sheet_id", "type") VALUES
+  ('low', 's', 'LOW'), ('partial', 's', 'PARTIAL'), ('full', 's', 'FULL');
+INSERT INTO "RangeWeapon" ("id", "sheet_id", "damage", "rate", "reload_rate")
+  VALUES ('bow', 's', 4, 1, 3), ('sling', 's', 2, 2, NULL);
 `;
 
 let db: PGlite;
@@ -90,6 +99,11 @@ const snapshot = async () => ({
   requires: await prisma.skillPrerequisite.findMany({
     orderBy: [{ skillId: 'asc' }, { prerequisiteId: 'asc' }],
   }),
+  properties: await prisma.property.findMany({ orderBy: { id: 'asc' } }),
+  models: await prisma.equipmentModel.findMany({
+    orderBy: { id: 'asc' },
+    include: { properties: { select: { id: true } } },
+  }),
 });
 
 describe('catalogue du MJ', { timeout: 180_000 }, () => {
@@ -112,6 +126,22 @@ describe('catalogue du MJ', { timeout: 180_000 }, () => {
     expect(
       await prisma.sheetSkill.findUnique({ where: { id: 'owned' } }),
     ).toMatchObject({ skillId: 'canal', prerequisiteId: 'ielem' });
+  });
+
+  it('la migration convertit armures et armes de tir', async () => {
+    const armors = await prisma.armor.findMany({ orderBy: { id: 'asc' } });
+    expect(armors.map((a) => [a.id, a.weight, a.coverage])).toEqual([
+      ['full', null, 'INTEGRAL'],
+      ['low', 'LIGHT', null],
+      ['partial', null, 'PARTIAL'],
+    ]);
+    const weapons = await prisma.rangeWeapon.findMany({
+      orderBy: { id: 'asc' },
+    });
+    expect(weapons.map((w) => [w.id, w.damage, w.rate])).toEqual([
+      ['bow', '4', '1/3'],
+      ['sling', '2', '2'],
+    ]);
   });
 
   it('le seed complète le catalogue et peut être relancé', async () => {
@@ -158,5 +188,44 @@ describe('catalogue du MJ', { timeout: 180_000 }, () => {
         where: { name_category: { name: 'Tricéphale', category: 'Hydre' } },
       }),
     ).toMatchObject({ requirement: 'Mentor', degree: 'PRINCIPLE' });
+
+    // L'équipement du MJ : tout le tableau, propriétés comprises.
+    expect(first.models).toHaveLength(EQUIPMENT_MODELS().length);
+    expect(first.properties).toHaveLength(PROPERTIES().length);
+    const model = (name: string) =>
+      prisma.equipmentModel.findFirstOrThrow({
+        where: { name },
+        include: { properties: true },
+      });
+    const bastard = await model('Épée bâtarde');
+    expect(bastard.data).toEqual({
+      damage: 5,
+      bulk: 10,
+      solidity: 40,
+      prerequisite_stat: 'strength',
+      prerequisite_value: 50,
+      prerequisite_value_alt: 30,
+    });
+    expect(bastard.properties.map((p) => p.name)).toEqual(['Hybride']);
+    expect((await model('Fusil d’assaut plasma')).data).toMatchObject({
+      damage: '6',
+      penetration_damage: 1,
+      rate: '9 - 1/3',
+      low_range: 300,
+    });
+    expect((await model('Javelot')).data).toMatchObject({ range_factor: 4 });
+    expect((await model('Lourde élevée')).data).toMatchObject({
+      weight: 'HEAVY',
+      coverage: 'HIGH',
+      protection: 32,
+      bulk: 60,
+    });
+  });
+
+  it('chaque modèle d’équipement passe la validation de l’API', () => {
+    for (const m of EQUIPMENT_MODELS()) {
+      const read = readEquipmentModel({ ...m, properties: [] });
+      expect(read.data, m.name).toEqual(m.data);
+    }
   });
 });

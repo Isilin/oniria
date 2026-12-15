@@ -74,7 +74,13 @@ export const SKILL_DEGREES = [
   'TECHNIQUE',
   'SEQUENCE',
 ] as const;
-export const ARMOR_TYPES = ['LOW', 'PARTIAL', 'FULL'] as const;
+export const ARMOR_WEIGHTS = ['LIGHT', 'MEDIUM', 'HEAVY'] as const;
+export const ARMOR_COVERAGES = [
+  'MINIMAL',
+  'PARTIAL',
+  'INTEGRAL',
+  'HIGH',
+] as const;
 
 export const SHEET_FIELDS: FieldSpecs = {
   name: string,
@@ -139,7 +145,8 @@ export const COLLECTIONS = {
       protection: int,
       current_protection: int,
       index: int,
-      type: { type: 'enum', values: ARMOR_TYPES },
+      weight: { type: 'enum', values: ARMOR_WEIGHTS },
+      coverage: { type: 'enum', values: ARMOR_COVERAGES },
       bulk,
       solidity: int,
       ...prerequisite,
@@ -157,6 +164,7 @@ export const COLLECTIONS = {
       bulk,
       solidity: int,
       ...prerequisite,
+      prerequisite_value_alt: int,
       properties: refs,
       quality: int,
       equipped: boolean,
@@ -166,11 +174,11 @@ export const COLLECTIONS = {
     model: 'rangeWeapon',
     fields: {
       name: string,
-      damage: int,
+      damage: string,
       penetration_damage: int,
       velocity: int,
-      rate: int,
-      reload_rate: int,
+      rate: string,
+      range_factor: int,
       low_range: int,
       medium_range: int,
       long_range: int,

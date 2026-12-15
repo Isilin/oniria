@@ -695,6 +695,15 @@ export const toRoman = (value: number | null | undefined) => {
 };
 
 /** Vérifie un prérequis d'équipement du type « For 40 ». */
+/**
+ * Portée d'une arme de jet : (Force / 5) × facteur, en mètres (« (For/5) x2 »
+ * dans les tableaux du MJ). Rien sans facteur.
+ */
+export const thrownRange = (
+  values: CharacteristicValues,
+  factor: number | null | undefined,
+) => (factor ? Math.trunc(values.strength / 5) * factor : null);
+
 export const meetsPrerequisite = (
   values: CharacteristicValues,
   stat: string | null | undefined,

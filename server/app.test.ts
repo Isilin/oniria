@@ -546,6 +546,83 @@ describe('catalogue, propriétés, réglages', () => {
     expect((await created.json()).name).toBe('Lourde');
   });
 
+  it('catalogue d’équipement : le MJ crée, modifie, retire', async () => {
+    const body = {
+      kind: 'MELEE',
+      category: 'Épées',
+      name: 'Épée bâtarde',
+      data: {
+        damage: 5,
+        bulk: -10,
+        prerequisite_stat: 'strength',
+        prerequisite_value: 50,
+        prerequisite_value_alt: 30,
+        equipped: false,
+      },
+    };
+    const denied = await call('/api/equipment-models', {
+      as: JOUEUR,
+      method: 'POST',
+      body,
+    });
+    expect(denied.status).toBe(403);
+
+    const created = await call('/api/equipment-models', {
+      as: MJ,
+      method: 'POST',
+      body,
+    });
+    expect(created.status).toBe(200);
+    const model = await created.json();
+    // L'état porté ne vient pas du modèle ; l'encombrement compte en positif.
+    expect(model.data).toEqual({
+      damage: 5,
+      bulk: 10,
+      prerequisite_stat: 'strength',
+      prerequisite_value: 50,
+      prerequisite_value_alt: 30,
+    });
+
+    const again = await call('/api/equipment-models', {
+      as: MJ,
+      method: 'POST',
+      body,
+    });
+    expect(again.status).toBe(409);
+    const wrong = await call('/api/equipment-models', {
+      as: MJ,
+      method: 'POST',
+      body: { ...body, name: 'Autre', data: { damage: 'beaucoup' } },
+    });
+    expect(wrong.status).toBe(400);
+
+    const patched = await call(`/api/equipment-models/${model.id}`, {
+      as: MJ,
+      method: 'PATCH',
+      body: { data: { damage: 6 } },
+    });
+    expect((await patched.json()).data).toEqual({ damage: 6 });
+
+    const catalog = await (await call('/api/catalog', { as: JOUEUR })).json();
+    expect(
+      catalog.equipmentModels.map((m: { name: string }) => m.name),
+    ).toContain('Épée bâtarde');
+
+    const removed = await call(`/api/equipment-models/${model.id}`, {
+      as: MJ,
+      method: 'DELETE',
+    });
+    expect(removed.status).toBe(200);
+    expect(
+      (
+        await call(`/api/equipment-models/${model.id}`, {
+          as: MJ,
+          method: 'DELETE',
+        })
+      ).status,
+    ).toBe(404);
+  });
+
   it('réglages : fusionnés et relus', async () => {
     const patched = await call('/api/me/preferences', {
       as: JOUEUSE,
@@ -603,7 +680,7 @@ describe('pages', () => {
   });
 
   it('pages du MJ : redirection pour un joueur, données pour le MJ', async () => {
-    for (const path of ['/team', '/whitelist', '/team/x']) {
+    for (const path of ['/team', '/whitelist', '/catalogue', '/team/x']) {
       const res = await call(path, { as: JOUEUR });
       expect(res.status, path).toBe(307);
     }
@@ -611,6 +688,8 @@ describe('pages', () => {
     expect(Array.isArray(team.fallback['/api/teams'])).toBe(true);
     const whitelist = await pageData(await call('/whitelist', { as: MJ }));
     expect(Array.isArray(whitelist.fallback['/api/whitelist'])).toBe(true);
+    const catalogue = await pageData(await call('/catalogue', { as: MJ }));
+    expect(catalogue.fallback['/api/catalog'].equipmentModels).toBeDefined();
   });
 
   it('chemin inconnu : 404 avec la session', async () => {

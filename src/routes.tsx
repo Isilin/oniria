@@ -1,6 +1,7 @@
 import Layout from '@/layout';
 import type { Session } from '@/lib/auth-client';
 import { pageLoader } from '@/lib/page-data';
+import CataloguePage from '@/pages/catalogue';
 import Home from '@/pages/home';
 import NotFound from '@/pages/not-found';
 import RouteError from '@/pages/route-error';
@@ -22,6 +23,11 @@ export const routes = (session: Session | null): Array<RouteObject> => [
           { path: '/sheet/:id', loader: pageLoader, element: <SheetPage /> },
           { path: '/team', loader: pageLoader, element: <TeamsPage /> },
           { path: '/team/:id', loader: pageLoader, element: <TeamPage /> },
+          {
+            path: '/catalogue',
+            loader: pageLoader,
+            element: <CataloguePage />,
+          },
           {
             path: '/whitelist',
             loader: pageLoader,
