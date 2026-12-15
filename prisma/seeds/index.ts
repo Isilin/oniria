@@ -1,9 +1,8 @@
 import type { PrismaClient } from '../../src/generated/prisma/client';
 import corpusType from './corpus-type.seed';
-import generalSkills from './general-skills.seed';
-import martialSkills from './martial-skills.seed';
+import equipment from './equipment.seed';
 import potential from './potential.seed';
-import spyralSkills from './spyral-skills.seed';
+import skills from './skills.seed';
 
 /**
  * Catalogues de règles, dans l'ordre d'application (celui des noms de
@@ -11,14 +10,13 @@ import spyralSkills from './spyral-skills.seed';
  */
 const SEEDS = [
   ['corpus-type.seed.ts', corpusType],
-  ['general-skills.seed.ts', generalSkills],
-  ['martial-skills.seed.ts', martialSkills],
+  ['equipment.seed.ts', equipment],
   ['potential.seed.ts', potential],
-  ['spyral-skills.seed.ts', spyralSkills],
+  ['skills.seed.ts', skills],
 ] as const;
 
 /**
- * Remplit les catalogues (types de Corpus, potentiels, compétences). Chaque
+ * Remplit les catalogues (types de Corpus, potentiels, compétences, équipement). Chaque
  * seed utilise des upsert : on peut le relancer sans créer de doublons ni
  * toucher aux fiches.
  */

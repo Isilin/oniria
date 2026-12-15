@@ -3,6 +3,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import RestoreIcon from '@mui/icons-material/SettingsBackupRestore';
 import StrikeIcon from '@mui/icons-material/StrikethroughS';
+import WarningIcon from '@mui/icons-material/WarningAmber';
 import {
   Box,
   Button,
@@ -46,6 +47,8 @@ export interface Column<R extends Row> {
   /** Largeur sous laquelle la colonne ne descend pas (défaut pour `name`). */
   minWidth?: number | string;
   align?: 'left' | 'center' | 'right';
+  /** Un avertissement sur la valeur (non bloquant), en icône à côté. */
+  warning?: (row: R) => string | null;
 }
 
 // Un nom écrit à la main se coupe en deux lignes au plus, jamais mot par mot
@@ -110,10 +113,16 @@ function CollectionTable<R extends Row>({
   /** Une ligne rayée ne se modifie plus : le MJ la rétablit d'abord. */
   const renderCell = (row: R, column: Column<R>) => {
     const lost = isStruck(row);
-    return lost ? (
-      <Struck>{renderValue(row, column, false)}</Struck>
-    ) : (
-      renderValue(row, column, editable)
+    if (lost) return <Struck>{renderValue(row, column, false)}</Struck>;
+    const warning = column.warning?.(row);
+    if (!warning) return renderValue(row, column, editable);
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        {renderValue(row, column, editable)}
+        <Tooltip title={warning}>
+          <WarningIcon color="warning" fontSize="small" />
+        </Tooltip>
+      </Box>
     );
   };
 

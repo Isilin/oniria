@@ -6,9 +6,11 @@ import {
   DEGREE_COLORS,
   DEGREE_LABELS,
   SKILL_TYPE_LABELS,
+  techniqueSummary,
   type SkillType,
 } from '@/lib/sheet/display';
 import { skillTree } from '@/lib/sheet/skill-tree';
+import { describeGroups, gmOnly, missingGroups } from '@/lib/rules/skills';
 import { SKILL_TYPES } from '@/lib/sheet/fields';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';
@@ -82,11 +84,14 @@ const SkillNode = ({
   const lost = !!owned.lostAt;
   // Une compétence rayée ne se modifie plus : le MJ la rétablit d'abord.
   const editable = canEdit && !lost;
+  // Prérequis actifs par lesquels la compétence peut être rangée.
   const prerequisites =
     byId
       .get(owned.skillId)
-      ?.prerequisites.filter((p) => activeIds.has(p.id))
-      .map((p) => byId.get(p.id)) ?? [];
+      ?.requires.filter((r) => activeIds.has(r.prerequisiteId))
+      .map((r) => byId.get(r.prerequisiteId))
+      .filter(Boolean) ?? [];
+  const summary = techniqueSummary(skill);
   const kids = childrenOf.get(owned.skillId) ?? [];
   const name = skillLabel(skill);
 
@@ -187,6 +192,15 @@ const SkillNode = ({
               </Typography>
             )}
           </Struck>
+          {summary && (
+            <Typography
+              variant="caption"
+              color="textSecondary"
+              sx={{ flexBasis: '100%' }}
+            >
+              {summary}
+            </Typography>
+          )}
           {lost && <LostNote lostAt={owned.lostAt} lostXp={owned.lostXp} />}
           {editable && prerequisites.length > 1 && (
             <Select
@@ -254,6 +268,7 @@ const AddSkill = ({
   byId,
   ownedIds,
   activeIds,
+  isAdmin,
   onAdd,
 }: {
   type: SkillType;
@@ -263,25 +278,31 @@ const AddSkill = ({
   ownedIds: Set<string>;
   /** Acquises et non rayées : les seuls prérequis possibles. */
   activeIds: Set<string>;
+  /** Le MJ ajoute aussi les compétences à prérequis narratif (« Mentor »). */
+  isAdmin: boolean;
   onAdd: (skill: CatalogSkill) => Promise<unknown>;
 }) => {
   const [value, setValue] = useState<CatalogSkill | null>(null);
 
+  const missingOf = (skill: CatalogSkill) =>
+    missingGroups(skill.requires, activeIds);
   const missing = (skill: CatalogSkill) =>
-    skill.prerequisites.length > 0 &&
-    !skill.prerequisites.some((p) => activeIds.has(p.id));
+    missingOf(skill).length > 0 || (gmOnly(skill) && !isAdmin);
 
   const hint = (skill: CatalogSkill) => {
     if (ownedIds.has(skill.id) && !activeIds.has(skill.id))
       return 'Rayée : le MJ peut la rétablir';
     if (ownedIds.has(skill.id)) return 'Déjà acquise';
-    if (missing(skill))
-      return `Nécessite : ${skill.prerequisites
-        .map((p) => byId.get(p.id))
-        .filter(Boolean)
-        .map(skillLabel)
-        .join(' ou ')}`;
-    return skill.description ?? '';
+    const needs = describeGroups(missingOf(skill), (id) => {
+      const p = byId.get(id);
+      return p && skillLabel(p);
+    });
+    const requirement = gmOnly(skill) ? `MJ : ${skill.requirement}` : '';
+    const parts = [needs && `Nécessite : ${needs}`, requirement].filter(
+      Boolean,
+    );
+    if (parts.length) return parts.join(' · ');
+    return techniqueSummary(skill) || skill.description || '';
   };
 
   return (
@@ -446,6 +467,7 @@ const SkillsCard = ({ id }: { id: string }) => {
                   byId={byId}
                   ownedIds={ownedIds}
                   activeIds={activeIds}
+                  isAdmin={isAdmin}
                   onAdd={(skill) => createItem('skills', { skillId: skill.id })}
                 />
               )}

@@ -16,8 +16,10 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   - _Traits_ : innés (avec balance et contrôle d'équilibre) et acquis.
   - _Schémas & Compétences_ : Corpus, Spyrée, Âmée, compétences Générales /
     Spyrales / Martiales en arbre (compétence › base › principe › maîtrise ou
-    technique), Sortilèges, Golems.
-  - _Inventaire_ : armes de mêlée, armes de tir, armures, objets.
+    technique), avec le type, la condition et l'effet de chaque technique ;
+    Sortilèges, Golems.
+  - _Inventaire_ : armes de mêlée, armes de tir, armures, objets ; une ligne
+    peut être pré-remplie depuis le catalogue d'équipement du MJ.
   - _Notes_ : éditeur Markdown.
 - **Droits** : chacun·e modifie ses fiches, consulte celles des autres en
   lecture seule ; les MJ (rôle `ADMIN`) modifient tout.
@@ -28,6 +30,10 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   compétence, équipement, points de caractéristique) peut être rayé au lieu
   d'être supprimé ; voir [Éléments rayés](#éléments-rayés).
 - **Whitelist** (MJ) : seules les adresses whitelistées peuvent se connecter.
+- **Catalogue** (MJ) : les modèles d'armes et d'armures que l'inventaire
+  propose, modifiables (page `/catalogue`).
+- **Règles du conflit** : aide de jeu ouverte depuis la carte Combat
+  (manœuvres, compétences martiales, tableau d'avantage).
 - **Export PDF** : une fiche complète (menu ⋯ de la fiche, pour tout le
   monde), ou toutes les fiches d'une table avec sa vue d'ensemble (MJ).
   Composé côté serveur avec `@react-pdf/renderer` (`src/lib/pdf/`, routes
@@ -39,19 +45,22 @@ Toutes les règles sont dans [`src/lib/rules/index.ts`](src/lib/rules/index.ts)
 et testées avec des fiches réelles du tableur
 ([`rules.test.ts`](src/lib/rules/rules.test.ts)).
 
-| Valeur                                    | Formule (comme dans le tableur)                                     |
-| ----------------------------------------- | ------------------------------------------------------------------- |
-| Corps / Esprit / Âme                      | somme des 4 caractères / 5                                          |
-| Coût XP d'un caractère                    | 1 par point jusqu'à 25, 2 jusqu'à 50, 4 jusqu'à 75, 8 au-delà       |
-| Faculté                                   | majeur + min(majeur, mineur)                                        |
-| Marge d'une faculté                       | (majeur − 50) / 5 si majeur > 50, + bonus du Corpus sur le majeur   |
-| Santé max                                 | Vigueur / 10 + bonus de santé du Corpus ; seuil : Vigueur / 5       |
-| Équilibre max                             | Entendement / 10 ; seuil : Entendement / 5                          |
-| Éclat max, Maï                            | Âme / 10 ; seuil d'éclat : Âme / 5                                  |
-| Dégâts                                    | Force / 10 − 5                                                      |
-| Initiative, Impact, Impulsion, Conduction | Vivacité, Raisonnement, Perception, Concentration / 10              |
-| Protection                                | armures portées : protection actuelle / maximale                    |
-| Encombrement                              | somme des encombrements (%) de l'équipement porté (armures + armes) |
+| Valeur                                    | Formule (comme dans le tableur)                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Corps / Esprit / Âme                      | somme des 4 caractères / 5                                                               |
+| Coût XP d'un caractère                    | 1 par point jusqu'à 25, 2 jusqu'à 50, 4 jusqu'à 75, 8 au-delà                            |
+| Faculté                                   | majeur + min(majeur, mineur)                                                             |
+| Malus d'encombrement                      | encombrement déduit du Coup subtil, de l'Esquive, du Jet et de la Discrétion             |
+| Marge d'une faculté                       | (majeur − 50) / 5 si majeur > 50, + bonus du Corpus sur le majeur                        |
+| Santé max                                 | Vigueur / 10 + bonus de santé du Corpus ; seuil : Vigueur / 5                            |
+| Équilibre max                             | Entendement / 10 ; seuil : Entendement / 5                                               |
+| Éclat max, Maï                            | Âme / 10 ; seuil d'éclat : Âme / 5                                                       |
+| Dégâts                                    | Force / 10 − 5                                                                           |
+| Initiative, Impact, Impulsion, Conduction | Vivacité, Raisonnement, Perception, Concentration / 10                                   |
+| Initiative d'une arme de mêlée portée     | engagement : initiative + allonge ; mêlée : initiative − allonge                         |
+| Portée d'une arme de jet                  | (Force / 5) × facteur                                                                    |
+| Protection                                | armures portées : protection actuelle / maximale                                         |
+| Encombrement                              | somme des encombrements (%) de l'équipement porté (armures + armes), toujours en positif |
 
 Chaque aspect du Corpus peut porter un bonus sur un caractère ou sur la santé
 (colonnes « Bonus » et « + »). Un bonus de +1 en Charisme ajoute 1 à la marge
@@ -326,20 +335,40 @@ l'URL de retour de Google ; sinon celle de la requête), `DB_MIGRATE=1`
 
 ## Catalogues de règles
 
-Les types de Corpus, les potentiels de la Spyrée (catégorie › type ›
-potentiel) et les compétences générales, spyrales et martiales (avec leurs
-descriptions et prérequis) sont des catalogues définis dans
-[`prisma/seeds`](prisma/seeds). Pour les créer ou les mettre à jour :
+Les catalogues viennent des documents du MJ et sont définis dans
+[`prisma/seeds`](prisma/seeds) :
+
+- les types de Corpus et les potentiels de la Spyrée (catégorie › type ›
+  potentiel) ;
+- les compétences générales, spyrales et martiales, les techniques et
+  enchaînements, les arts martiaux (Hydre, Angle, Seule Vraie Voie, Carcan),
+  écrits en données dans [`prisma/seeds/skills`](prisma/seeds/skills) ;
+- les propriétés d'équipement et le catalogue d'armes et d'armures
+  ([`prisma/seeds/equipment`](prisma/seeds/equipment), recopiés des tableaux
+  « Générique »).
+
+Pour les créer ou les mettre à jour :
 
 ```bash
 pnpm prisma:seed
+# en production (forge), dans le conteneur de l'application :
+node dist-server/seed.js
 ```
 
-Le seed n'utilise que des `upsert` : on peut le relancer sans créer de
-doublons et sans toucher aux fiches. Les propriétés d'équipement
-(Pesante, Déployable…) sont un catalogue que les MJ enrichissent directement
-depuis l'onglet Inventaire.
+Le seed ne crée pas de doublons et ne touche pas aux fiches. Les compétences
+sont **synchronisées** avec les données (description, type, condition, effet,
+prérequis) à chaque passage ; renommer ou déplacer une compétence passe par
+une migration SQL, pour que les fiches qui l'ont acquise suivent. Les modèles
+d'équipement ne sont que **créés** : le MJ les modifie ensuite dans la page
+Catalogue, et un nouveau passage ne revient pas dessus.
 
-Une compétence ne peut être ajoutée à une fiche que si l'un de ses prérequis
-est déjà acquis ; et on ne peut pas retirer une compétence dont une autre
-dépend.
+Les choix faits là où les documents du MJ se contredisent ou restent muets
+sont listés dans [`docs/questions-mj.md`](docs/questions-mj.md).
+
+**Prérequis des compétences.** Une compétence a des groupes de prérequis :
+il faut avoir acquis au moins une compétence de chaque groupe. Un seul groupe
+donne un « ou » (Tir monté : Terrestre, Aviaire ou Aquatique) ; un groupe par
+prérequis donne un « et » (un enchaînement demande chacune de ses
+techniques). Une compétence dont le prérequis est écrit (« Mentor », « être
+un peu mort au moins une fois ») ne s'ajoute que par le MJ. On ne peut ni
+retirer ni rayer une compétence dont une autre dépend.

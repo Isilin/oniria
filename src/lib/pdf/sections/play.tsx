@@ -84,11 +84,16 @@ const Faculties = ({ model }: { model: SheetModel }) => {
           >
             <GroupTitle title={column.label} />
             {FACULTIES.filter((f) => f.column === column.key).map((f) => {
-              const { value, margin } = computed.faculties[f.key];
+              const { value, margin, bulkMalus } = computed.faculties[f.key];
               return (
                 <StatRow key={f.key} label={f.label}>
                   <Text style={s.numeral}>
                     {value}
+                    {bulkMalus > 0 && (
+                      <Text style={[s.caption, { fontWeight: 400 }]}>
+                        {` (enc. −${bulkMalus})`}
+                      </Text>
+                    )}
                     {margin !== 0 && (
                       <Text style={[s.caption, { fontWeight: 400 }]}>
                         {` ${formatSigned(margin)}`}
@@ -111,6 +116,10 @@ const Combat = ({ model }: { model: SheetModel }) => {
   const rows: [string, string | number][] = [
     ['Dégâts', computed.damage],
     ['Initiative', computed.initiative],
+    ...computed.weaponInitiatives.map((w): [string, string] => [
+      `· ${w.name}`,
+      `${w.engagement}/${w.melee}`,
+    ]),
     ['Impact', computed.impact],
     ['Impulsion', computed.impulsion],
     ['Conduction', computed.conduction],

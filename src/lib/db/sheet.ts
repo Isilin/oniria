@@ -95,7 +95,7 @@ export type TeamWithMembers = Prisma.TeamGetPayload<{
 /* -------------------------------------------------------------------------- */
 
 export const SKILL_CATALOG_INCLUDE = {
-  prerequisites: { select: { id: true } },
+  requires: { select: { prerequisiteId: true, group: true } },
 } satisfies Prisma.SkillInclude;
 
 export type CatalogSkill = Prisma.SkillGetPayload<{
@@ -106,9 +106,18 @@ export type CatalogPotential = Prisma.PotentialGetPayload<{
   include: typeof POTENTIAL_INCLUDE;
 }>;
 
+export const EQUIPMENT_MODEL_INCLUDE = {
+  properties: { select: { id: true, name: true, description: true } },
+} as const;
+
+export type CatalogEquipmentModel = Prisma.EquipmentModelGetPayload<{
+  include: typeof EQUIPMENT_MODEL_INCLUDE;
+}>;
+
 export interface Catalog {
   corpusTypes: Prisma.CorpusTypeGetPayload<object>[];
   potentials: CatalogPotential[];
   skills: CatalogSkill[];
   properties: Prisma.PropertyGetPayload<object>[];
+  equipmentModels: CatalogEquipmentModel[];
 }
