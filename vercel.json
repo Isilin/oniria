@@ -6,6 +6,19 @@
   "outputDirectory": "dist",
   "regions": ["fra1"],
   "fluid": true,
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "oniria.isilin-team.vercel.app"
+        }
+      ],
+      "destination": "https://oniria.isilinbn.fr/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:apiPath*",
