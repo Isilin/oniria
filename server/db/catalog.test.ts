@@ -1,0 +1,162 @@
+import { PGlite } from '@electric-sql/pglite';
+import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+
+import { PrismaClient } from '@/generated/prisma/client';
+import { checkCatalog } from '../../prisma/seeds/skills/catalog';
+import { SKILL_CATALOG } from '../../prisma/seeds/skills.seed';
+import { seedCatalog } from '../../prisma/seeds';
+import { migrate } from './migrate';
+
+const MIGRATIONS = path.resolve(import.meta.dirname, '../../prisma/migrations');
+/** Les migrations d'avant le catalogue du MJ : l'état de la prod. */
+const BEFORE = [
+  '0_baseline',
+  '20261101000000_fiches_completes',
+  '20261102000000_journal_experience',
+  '20261103000000_teinte_et_preferences',
+  '20261108000000_elements_rayes',
+];
+
+/** Un extrait de l'ancien catalogue, avec une compétence acquise. */
+const OLD_CATALOG = `
+INSERT INTO "users" ("id", "updated_at") VALUES ('u', now());
+INSERT INTO "Sheet" ("id", "user_id") VALUES ('s', 'u');
+INSERT INTO "Skill" ("id", "name", "category", "type", "degree") VALUES
+  ('lutte', '-', 'Lutte', 'MARTIAL', 'BASE'),
+  ('une', 'Une main', 'Lutte', 'MARTIAL', 'BASE'),
+  ('epees', 'Épées', 'Lutte', 'MARTIAL', 'PRINCIPLE'),
+  ('poings', 'Poings', 'Lutte', 'MARTIAL', 'PRINCIPLE'),
+  ('theatre', 'Théatre', 'Art', 'GENERAL', 'BASE'),
+  ('ielem', 'Éléments', 'Incantation', 'SPYRAL', 'BASE'),
+  ('canal', 'Canaliser', 'Incantation', 'SPYRAL', 'PRINCIPLE'),
+  ('ench', 'Enchaîner', 'Incantation', 'SPYRAL', 'MASTERY');
+INSERT INTO "_SkillDependencies" ("A", "B") VALUES
+  ('une', 'epees'), ('lutte', 'poings'), ('ielem', 'canal'), ('canal', 'ench');
+INSERT INTO "SheetSkill" ("id", "sheet_id", "skill_id", "prerequisite_id")
+  VALUES ('owned', 's', 'canal', 'ielem');
+`;
+
+let db: PGlite;
+let server: PGLiteSocketServer;
+let prisma: PrismaClient;
+let dir: string;
+
+beforeAll(async () => {
+  db = await PGlite.create();
+  dir = await mkdtemp(path.join(tmpdir(), 'oniria-catalog-'));
+  for (const name of BEFORE) {
+    await cp(path.join(MIGRATIONS, name), path.join(dir, name), {
+      recursive: true,
+    });
+  }
+  await migrate(db, dir);
+  await db.exec(OLD_CATALOG);
+  await migrate(db, MIGRATIONS);
+
+  server = new PGLiteSocketServer({
+    db,
+    host: '127.0.0.1',
+    port: 0,
+    maxConnections: 20,
+  });
+  await server.start();
+  const url = `postgresql://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable`;
+  prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: url }),
+  });
+}, 60_000);
+
+afterAll(async () => {
+  await prisma?.$disconnect();
+  await server?.stop();
+  await db?.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+const skill = (id: string) =>
+  prisma.skill.findUnique({
+    where: { id },
+    include: { requires: true },
+  });
+
+/** Le catalogue entier, comparable d'un passage du seed à l'autre. */
+const snapshot = async () => ({
+  skills: await prisma.skill.findMany({ orderBy: { id: 'asc' } }),
+  requires: await prisma.skillPrerequisite.findMany({
+    orderBy: [{ skillId: 'asc' }, { prerequisiteId: 'asc' }],
+  }),
+});
+
+describe('catalogue du MJ', { timeout: 180_000 }, () => {
+  it('est cohérent : pas de doublon, pas de prérequis inconnu', () => {
+    expect(checkCatalog(SKILL_CATALOG)).toEqual([]);
+  });
+
+  it('la migration corrige l’ancien catalogue sans perdre de fiche', async () => {
+    expect(await skill('une')).toMatchObject({ category: 'Armes blanches' });
+    expect(await skill('epees')).toMatchObject({
+      category: 'Armes blanches',
+      requires: [{ prerequisiteId: 'une', group: 0 }],
+    });
+    expect(await skill('poings')).toMatchObject({ category: 'Lutte' });
+    expect(await skill('theatre')).toMatchObject({ name: 'Théâtre' });
+    expect(await skill('canal')).toMatchObject({ name: 'Percevoir' });
+    expect(await skill('ench')).toMatchObject({
+      requires: [{ prerequisiteId: 'canal', group: 0 }],
+    });
+    expect(
+      await prisma.sheetSkill.findUnique({ where: { id: 'owned' } }),
+    ).toMatchObject({ skillId: 'canal', prerequisiteId: 'ielem' });
+  });
+
+  it('le seed complète le catalogue et peut être relancé', async () => {
+    await seedCatalog(prisma, () => {});
+    const first = await snapshot();
+    await seedCatalog(prisma, () => {});
+    expect(await snapshot()).toEqual(first);
+
+    // Les compétences existantes sont reprises, pas dupliquées.
+    expect(await prisma.skill.count({ where: { name: 'Une main' } })).toBe(1);
+    expect(await skill('canal')).toMatchObject({
+      name: 'Percevoir',
+      category: 'Incantation',
+    });
+    const total = SKILL_CATALOG.reduce((n, c) => n + c.skills.length, 0);
+    expect(first.skills).toHaveLength(total);
+
+    // Tir monté : depuis n'importe quelle monture.
+    const tir = await prisma.skill.findUniqueOrThrow({
+      where: { name_category: { name: 'Tir monté', category: 'Conduite' } },
+      include: { requires: { include: { prerequisite: true } } },
+    });
+    expect(
+      tir.requires.map((r) => [r.prerequisite.name, r.group]).sort(),
+    ).toEqual([
+      ['Aquatique', 0],
+      ['Aviaire', 0],
+      ['Terrestre', 0],
+    ]);
+
+    // Un enchaînement exige chacune de ses techniques.
+    const pluie = await prisma.skill.findUniqueOrThrow({
+      where: {
+        name_category: { name: 'Pluie de coups', category: 'Lutte – poings' },
+      },
+      include: { requires: { include: { prerequisite: true } } },
+    });
+    expect(pluie).toMatchObject({ degree: 'SEQUENCE', action: 'Enchaînement' });
+    expect(new Set(pluie.requires.map((r) => r.group)).size).toBe(3);
+
+    // Un palier d'art martial à prérequis narratif.
+    expect(
+      await prisma.skill.findUnique({
+        where: { name_category: { name: 'Tricéphale', category: 'Hydre' } },
+      }),
+    ).toMatchObject({ requirement: 'Mentor', degree: 'PRINCIPLE' });
+  });
+});

@@ -247,21 +247,45 @@ enum SkillDegree {
 }
 
 // Compétences : une catégorie (Athlétisme) contient des bases, des principes
-// et des maîtrises ; chacun peut exiger un des prérequis listés.
+// et des maîtrises ; les martiales ont aussi des techniques et des
+// enchaînements. Prérequis : voir SkillPrerequisite.
 model Skill {
-  id            String      @id @default(cuid())
-  name          String
-  description   String?
-  type          SkillType
-  category      String
-  degree        SkillDegree
-  prerequisites Skill[]     @relation("SkillDependencies")
-  dependencies  Skill[]     @relation("SkillDependencies")
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  type        SkillType
+  category    String
+  degree      SkillDegree
+  // Technique : son type (Offensive, Parade…), sa condition et son effet.
+  action      String?
+  condition   String?
+  effect      String?
+  // Prérequis qui ne se vérifie pas sur la fiche (« Mentor »…) : seul le MJ
+  // peut alors ajouter la compétence.
+  requirement String?
+
+  requires   SkillPrerequisite[] @relation("requires")
+  requiredBy SkillPrerequisite[] @relation("requiredBy")
 
   sheets            SheetSkill[] @relation("sheets")
   prerequisiteSheet SheetSkill[] @relation("prerequisiteSheet")
 
   @@unique([name, category])
+}
+
+// Prérequis d'une compétence, par groupes : il faut une compétence acquise
+// dans chaque groupe. Un seul groupe = « l'une ou l'autre » ; un groupe par
+// prérequis = « toutes ». Voir src/lib/rules/skills.ts.
+model SkillPrerequisite {
+  skillId        String @map("skill_id")
+  skill          Skill  @relation("requires", fields: [skillId], references: [id], onDelete: Cascade)
+  prerequisiteId String @map("prerequisite_id")
+  prerequisite   Skill  @relation("requiredBy", fields: [prerequisiteId], references: [id], onDelete: Cascade)
+  group          Int    @default(0)
+
+  @@id([skillId, prerequisiteId])
+  @@index([prerequisiteId])
+  @@map("skill_prerequisites")
 }
 
 // Propriétés d'équipement : Entravante, Pesante, Déployable…

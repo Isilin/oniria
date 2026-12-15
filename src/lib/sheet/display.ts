@@ -58,6 +58,25 @@ export const DEGREE_COLORS: Record<
   SEQUENCE: 'warning',
 };
 
+/**
+ * Une technique en une ligne : « Offensive · Avantage → Débordement ». Une
+ * condition « - » (aucune) est omise ; vide pour une compétence sans
+ * type ni effet.
+ */
+export const techniqueSummary = (skill: {
+  action?: string | null;
+  condition?: string | null;
+  effect?: string | null;
+}) => {
+  const condition =
+    skill.condition && skill.condition.trim() !== '-'
+      ? skill.condition.trim()
+      : '';
+  const head = [skill.action?.trim(), condition].filter(Boolean).join(' · ');
+  const effect = skill.effect?.trim() ?? '';
+  return head && effect ? `${head} → ${effect}` : head || effect;
+};
+
 /* -------------------------------------------------------------------------- */
 /*                                   Schémas                                  */
 /* -------------------------------------------------------------------------- */

@@ -95,7 +95,7 @@ export type TeamWithMembers = Prisma.TeamGetPayload<{
 /* -------------------------------------------------------------------------- */
 
 export const SKILL_CATALOG_INCLUDE = {
-  prerequisites: { select: { id: true } },
+  requires: { select: { prerequisiteId: true, group: true } },
 } satisfies Prisma.SkillInclude;
 
 export type CatalogSkill = Prisma.SkillGetPayload<{

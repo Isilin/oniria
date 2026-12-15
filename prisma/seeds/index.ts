@@ -1,9 +1,7 @@
 import type { PrismaClient } from '../../src/generated/prisma/client';
 import corpusType from './corpus-type.seed';
-import generalSkills from './general-skills.seed';
-import martialSkills from './martial-skills.seed';
 import potential from './potential.seed';
-import spyralSkills from './spyral-skills.seed';
+import skills from './skills.seed';
 
 /**
  * Catalogues de règles, dans l'ordre d'application (celui des noms de
@@ -11,10 +9,8 @@ import spyralSkills from './spyral-skills.seed';
  */
 const SEEDS = [
   ['corpus-type.seed.ts', corpusType],
-  ['general-skills.seed.ts', generalSkills],
-  ['martial-skills.seed.ts', martialSkills],
   ['potential.seed.ts', potential],
-  ['spyral-skills.seed.ts', spyralSkills],
+  ['skills.seed.ts', skills],
 ] as const;
 
 /**

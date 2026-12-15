@@ -22,7 +22,14 @@ const skill = (
   category: string,
   name: string,
   degree: SkillDegree,
-  options: { prerequisiteId?: string; suffixe?: string; skillId?: string } = {},
+  options: {
+    prerequisiteId?: string;
+    suffixe?: string;
+    skillId?: string;
+    action?: string;
+    condition?: string;
+    effect?: string;
+  } = {},
 ) => {
   const skillId = options.skillId ?? id('skill');
   return {
@@ -41,6 +48,10 @@ const skill = (
       type,
       category,
       degree,
+      action: options.action ?? null,
+      condition: options.condition ?? null,
+      effect: options.effect ?? null,
+      requirement: null,
     },
   };
 };
@@ -228,8 +239,15 @@ export const lyse = (): Sheet => {
     suffixe: 'les lunes jumelles',
   });
   const lutte = skill('MARTIAL', 'Lutte', '-', 'BASE');
-  const esquive = skill('MARTIAL', 'Lutte', 'Esquive', 'TECHNIQUE', {
+  const esquive = skill('MARTIAL', 'Lutte', 'Esquive', 'PRINCIPLE', {
     prerequisiteId: lutte.skillId,
+  });
+  const volte = skill('MARTIAL', 'Lutte - défensives', 'Volte', 'TECHNIQUE', {
+    prerequisiteId: esquive.skillId,
+    action: 'Esquive',
+    condition: 'Cible d’attaques multiples',
+    effect:
+      'Une esquive supplémentaire accordée par marge de réussite à l’esquive',
   });
   const sheet = base({
     id: sheetId,
@@ -348,7 +366,7 @@ export const lyse = (): Sheet => {
         inborn: false,
       },
     ],
-    skills: [graphisme, peinture, oeuvre, lutte, esquive].map((s) => ({
+    skills: [graphisme, peinture, oeuvre, lutte, esquive, volte].map((s) => ({
       ...s,
       sheetId,
     })),
@@ -446,18 +464,18 @@ export const lyse = (): Sheet => {
     notes: LYSE_NOTES,
   });
   // Ce que le MJ a rayé : 5 points de Force (achetés après la validation),
-  // la Technique « Esquive » (payée à la validation), une faveur perdue et
+  // la Technique « Volte » (payée à la validation), une faveur perdue et
   // un objet. L'XP payée pour eux est perdue ; la fiche reste sans écart.
   const struck = at(20);
   const done = validated(sheet, { feel: 15, learn: 20, live: 35 });
   const char = { target: 'char:strength', scope: 'body' };
-  const dodge = { target: `skill:${esquive.id}`, scope: 'martial' };
+  const dodge = { target: `skill:${volte.id}`, scope: 'martial' };
   return {
     ...done,
     lostPoints: { strength: 5 },
     traits: done.traits.map((t) => (t.inborn ? t : { ...t, lostAt: struck })),
     skills: done.skills.map((k) =>
-      k.id === esquive.id ? { ...k, lostAt: struck, lostXp: 10 } : k,
+      k.id === volte.id ? { ...k, lostAt: struck, lostXp: 10 } : k,
     ),
     items: done.items.map((i, n) => (n === 1 ? { ...i, lostAt: struck } : i)),
     xpEntries: [
@@ -472,7 +490,7 @@ export const lyse = (): Sheet => {
       ),
       entry(
         'LOSS',
-        'Compétence : Esquive (rayée)',
+        'Compétence : Volte (rayée)',
         { live: 10 },
         { ...dodge, day: 20 },
       ),

@@ -1,4 +1,5 @@
 import { PrismaClient } from '@/generated/prisma/client';
+import { parentPrerequisite, prerequisitesMet } from '@/lib/rules/skills';
 import { TEST_ACCOUNTS } from './test-login';
 import { validateSheet } from './xp';
 
@@ -299,16 +300,14 @@ const createCharacter = async (db: Db, userId: string, c: DemoCharacter) => {
   for (const [category, name] of c.skills) {
     const skill = await db.skill.findUnique({
       where: { name_category: { name, category } },
-      include: { prerequisites: { select: { id: true } } },
+      include: { requires: { select: { prerequisiteId: true, group: true } } },
     });
-    if (!skill) continue;
-    const prerequisite = skill.prerequisites.find((p) => owned.has(p.id));
-    if (skill.prerequisites.length && !prerequisite) continue;
+    if (!skill || !prerequisitesMet(skill.requires, owned)) continue;
     await db.sheetSkill.create({
       data: {
         sheetId: sheet.id,
         skillId: skill.id,
-        prerequisiteId: prerequisite?.id ?? null,
+        prerequisiteId: parentPrerequisite(skill.requires, owned),
       },
     });
     owned.add(skill.id);
