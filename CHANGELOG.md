@@ -6,6 +6,18 @@ version, mettre à jour `version` dans `package.json` et ajouter une section
 ici : le tag `vX.Y.Z` et la release GitHub sont créés automatiquement quand
 cette version arrive sur `main` (voir `.github/workflows/release.yml`).
 
+## [1.1.2] - 2026-12-15
+
+### Ajouté
+
+- Nettoyage automatique des bases Neon des aperçus Vercel : la base d'un
+  aperçu est supprimée avec sa branche Git (et un passage chaque lundi).
+  Sans lui, le projet Neon se remplissait et les nouveaux aperçus échouaient.
+
+### Modifié
+
+- README : section « Production (forge) ».
+
 ## [1.1.1] - 2026-12-15
 
 Oniria déménage sur `https://oniria.isilinbn.fr`.
