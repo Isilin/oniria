@@ -13,6 +13,10 @@ interface Props {
 
 /** Les mêmes puces que dans la vue d'ensemble d'une table. */
 const STATUS_LABEL = { creation: 'en création', ready: 'à valider' } as const;
+const VISIBILITY_LABEL = {
+  hidden: 'cachée',
+  shared: 'partage restreint',
+} as const;
 
 /**
  * Une fiche dans la liste : une fiche cartonnée, le portrait dans son cadre
@@ -55,13 +59,19 @@ const SheetCard = ({ sheet, userVisible }: Props) => {
           <Typography variant="body2" color="textSecondary" noWrap>
             {userVisible ? sheet.user.name : sheet.aspect}
           </Typography>
-          {sheet.xpStatus && (
-            <Chip
-              size="small"
-              color="warning"
-              label={STATUS_LABEL[sheet.xpStatus]}
-              sx={{ mt: 0.5 }}
-            />
+          {(sheet.xpStatus || sheet.visibility) && (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+              {sheet.xpStatus && (
+                <Chip
+                  size="small"
+                  color="warning"
+                  label={STATUS_LABEL[sheet.xpStatus]}
+                />
+              )}
+              {sheet.visibility && (
+                <Chip size="small" label={VISIBILITY_LABEL[sheet.visibility]} />
+              )}
+            </Box>
           )}
         </Box>
       </CardActionArea>

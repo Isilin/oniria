@@ -62,6 +62,9 @@ model User {
   sheets    Sheet[]
   xpEntries XpEntry[]
 
+  // Fiches cachées qu'un MJ partage avec cette personne.
+  sharedSheets Sheet[] @relation("SheetSharedUsers")
+
   // Réglages de l'interface (thème, densité, sections repliées), suivis d'un
   // appareil à l'autre. Forme validée par l'API (src/lib/preferences.ts).
   preferences Json?
@@ -88,6 +91,13 @@ model Sheet {
   userId String @map("user_id")
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   teams  Team[]
+
+  // Cachée aux joueurs par un MJ : la lisent seulement les MJ, son
+  // propriétaire, et les personnes ou les tables avec qui elle est partagée.
+  // Voir src/lib/server/visibility.ts.
+  hidden      Boolean @default(false)
+  sharedUsers User[]  @relation("SheetSharedUsers")
+  sharedTeams Team[]  @relation("SheetSharedTeams")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
@@ -193,11 +203,22 @@ model Team {
   id      String  @id @default(cuid())
   name    String? @unique
   members Sheet[]
+
+  // Fiches cachées qu'un MJ partage avec les joueurs de cette table.
+  sharedSheets Sheet[] @relation("SheetSharedTeams")
 }
 
 // ---------------------------------------------------------------------------
-// Catalogues de règles (remplis par prisma/seeds)
+// Catalogues de règles (remplis une fois par prisma/seeds, puis tenus par le MJ)
 // ---------------------------------------------------------------------------
+
+// Aspects proposés pour le champ « Aspect » de la fiche (texte libre).
+model Aspect {
+  id   String @id @default(cuid())
+  name String @unique
+
+  @@map("aspects")
+}
 
 // Origine, Adaptation, Stature, Apparence…
 model CorpusType {
@@ -304,21 +325,32 @@ enum EquipmentKind {
   MELEE
   RANGE
   ARMOR
+  SPELL
+  GOLEM
 }
 
-// Catalogue d'équipement du MJ : un modèle pré-remplit une ligne de
-// l'inventaire, qui reste ensuite modifiable sur la fiche.
+// Catalogue du MJ (équipement, sortilèges, golems) : un modèle pré-remplit
+// une ligne de la fiche, qui y reste ensuite modifiable.
 model EquipmentModel {
   id         String        @id @default(cuid())
   kind       EquipmentKind
   category   String
   name       String
-  // Champs de la ligne d'inventaire (ceux de la collection du même type).
+  // Champs de la ligne de la fiche (ceux de la collection du même type).
   data       Json          @default("{}")
   properties Property[]
 
   @@unique([kind, category, name])
   @@map("equipment_models")
+}
+
+// Catalogues déjà remplis une première fois (prisma/seeds) : le MJ les
+// modifie ensuite, et le démarrage n'y revient plus.
+model CatalogSeed {
+  name     String   @id
+  seededAt DateTime @default(now()) @map("seeded_at")
+
+  @@map("catalog_seeds")
 }
 
 // ---------------------------------------------------------------------------

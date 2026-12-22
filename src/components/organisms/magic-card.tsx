@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import CatalogPicker from '../molecules/catalog-picker';
 import SectionCard from '../molecules/section-card';
 import SheetCollection from './sheet-collection';
 
@@ -18,6 +19,7 @@ const MagicCard = ({ id }: { id: string }) => (
       <SheetCollection
         id={id}
         collection="spells"
+        footer={<CatalogPicker id={id} kind="SPELL" />}
         addLabel="Ajouter un sortilège"
         emptyLabel="Aucun sortilège."
         columns={[
@@ -33,6 +35,7 @@ const MagicCard = ({ id }: { id: string }) => (
       <SheetCollection
         id={id}
         collection="golems"
+        footer={<CatalogPicker id={id} kind="GOLEM" />}
         addLabel="Ajouter un golem"
         emptyLabel="Aucun golem."
         columns={[

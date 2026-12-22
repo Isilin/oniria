@@ -1,4 +1,6 @@
+import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useSheet } from '@/lib/hooks/use-sheet';
+import { useSheetSharing } from '@/lib/hooks/use-sheet-sharing';
 import { URL_MAX } from '@/lib/sheet/fields';
 import { devenirIntensity, TINTS, tintOf } from '@/lib/tints';
 import PaletteIcon from '@mui/icons-material/PaletteOutlined';
@@ -17,6 +19,29 @@ import { EASE, MEDIA, RULES } from '@/theme/theme';
 import { DottedPath, SketchMoon } from '../atoms/ornaments';
 import Portrait from '../atoms/portrait';
 import ActionDialog from '../molecules/_shared/action-dialog';
+
+/** Pour les MJ, sur une fiche cachée : qui la voit quand même. */
+const Visibility = ({ id }: { id: string }) => {
+  const { sharing } = useSheetSharing(id, true);
+  if (!sharing?.hidden) return null;
+  const names = [
+    ...sharing.teams.filter((t) => sharing.teamIds.includes(t.id)),
+    ...sharing.users.filter((u) => sharing.userIds.includes(u.id)),
+  ].map((o) => o.name || 'Sans nom');
+
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="overline" component="p" color="textSecondary">
+        Visibilité
+      </Typography>
+      <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+        {names.length > 0
+          ? `partagée avec ${names.join(', ')}`
+          : 'cachée aux joueurs'}
+      </Typography>
+    </Box>
+  );
+};
 
 /** Un champ imprimé de la feuille : libellé tapé, valeur écrite sur un trait. */
 const Fact = ({
@@ -52,7 +77,8 @@ const Fact = ({
  * transcendance.
  */
 const CharacterPlate = ({ id }: { id: string }) => {
-  const { sheet, canEdit, update } = useSheet(id);
+  const { sheet, canEdit, isAdmin, update } = useSheet(id);
+  const { catalog } = useCatalog();
   const [imageOpen, setImageOpen] = useState(false);
   const [tintAnchor, setTintAnchor] = useState<HTMLElement | null>(null);
   if (!sheet) return null;
@@ -275,6 +301,7 @@ const CharacterPlate = ({ id }: { id: string }) => {
               </Typography>
             </Box>
           )}
+          {isAdmin && sheet.hidden && <Visibility id={id} />}
           {!canEdit && (
             <Typography
               variant="body2"
@@ -317,6 +344,7 @@ const CharacterPlate = ({ id }: { id: string }) => {
           <EditableField
             value={sheet.aspect}
             aria-label="l'Aspect"
+            suggestions={catalog?.aspects.map((a) => a.name)}
             editable={canEdit}
             onChange={(v) => update({ aspect: v })}
           />

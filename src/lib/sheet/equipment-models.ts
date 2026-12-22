@@ -1,7 +1,7 @@
 /**
- * Catalogue d'équipement du MJ : un modèle (« Épée bâtarde », « Arc de
- * guerre ») pré-remplit une ligne de l'inventaire. Ses champs sont ceux de la
- * liste correspondante de la fiche, validés de la même façon.
+ * Catalogue du MJ : un modèle (« Épée bâtarde », un sortilège, un golem)
+ * pré-remplit une ligne de la fiche. Ses champs sont ceux de la liste
+ * correspondante de la fiche, validés de la même façon.
  */
 
 import {
@@ -12,20 +12,34 @@ import {
   ValidationError,
 } from './fields';
 
-export const EQUIPMENT_KINDS = ['MELEE', 'RANGE', 'ARMOR'] as const;
+export const EQUIPMENT_KINDS = [
+  'MELEE',
+  'RANGE',
+  'ARMOR',
+  'SPELL',
+  'GOLEM',
+] as const;
 export type EquipmentKind = (typeof EQUIPMENT_KINDS)[number];
 
 export const KIND_COLLECTION = {
   MELEE: 'meleeWeapons',
   RANGE: 'rangeWeapons',
   ARMOR: 'armors',
+  SPELL: 'spells',
+  GOLEM: 'golems',
 } as const satisfies Record<EquipmentKind, keyof typeof COLLECTIONS>;
 
 export const KIND_LABELS: Record<EquipmentKind, string> = {
   MELEE: 'Armes de mêlée',
   RANGE: 'Armes de tir',
   ARMOR: 'Armures',
+  SPELL: 'Sortilèges',
+  GOLEM: 'Golems',
 };
+
+/** Les propriétés (Hybride, Pesante…) ne valent que pour l'équipement. */
+export const hasProperties = (kind: EquipmentKind) =>
+  'properties' in COLLECTIONS[KIND_COLLECTION[kind]].fields;
 
 /** Ce qui ne vient pas du modèle : le nom, les propriétés, l'état porté. */
 const NOT_MODEL = new Set([
@@ -65,7 +79,7 @@ export const readEquipmentModel = (
   const out: Partial<EquipmentModelInput> = {};
   if (!partial || body.kind !== undefined) {
     if (!isEquipmentKind(body.kind)) {
-      throw new ValidationError("Type d'équipement inconnu.");
+      throw new ValidationError('Type de modèle inconnu.');
     }
     out.kind = body.kind;
   }
@@ -81,7 +95,7 @@ export const readEquipmentModel = (
   }
   if (body.data !== undefined) {
     if (!out.kind) {
-      throw new ValidationError("Le type d'équipement accompagne ses champs.");
+      throw new ValidationError('Le type du modèle accompagne ses champs.');
     }
     // Un champ vide n'a pas à être gardé : le modèle n'écrit que ce qu'il fixe.
     out.data = Object.fromEntries(
@@ -92,7 +106,7 @@ export const readEquipmentModel = (
   } else if (!partial) {
     out.data = {};
   }
-  if (body.properties !== undefined) {
+  if (body.properties !== undefined && out.kind && hasProperties(out.kind)) {
     if (!Array.isArray(body.properties)) {
       throw new ValidationError('« properties » doit être une liste.');
     }
@@ -101,13 +115,16 @@ export const readEquipmentModel = (
   return out;
 };
 
-/** La ligne d'inventaire qu'un modèle pré-remplit. */
+/** La ligne de la fiche qu'un modèle pré-remplit. */
 export const itemFromModel = (model: {
+  kind: EquipmentKind;
   name: string;
   data: unknown;
   properties: { id: string }[];
 }) => ({
   ...(model.data as Record<string, unknown>),
   name: model.name,
-  properties: model.properties.map((p) => p.id),
+  ...(hasProperties(model.kind)
+    ? { properties: model.properties.map((p) => p.id) }
+    : {}),
 });

@@ -3,6 +3,7 @@ import { Hono, type MiddlewareHandler } from 'hono';
 import type { Deps } from './deps';
 import { authRoutes } from './feature/auth/auth.routes';
 import { catalogRoutes } from './feature/catalog/catalog.routes';
+import { rulesRoutes } from './feature/catalog/rules.routes';
 import { pageDataRoutes, pageRoutes } from './feature/pages/pages';
 import { sheetsRoutes } from './feature/sheets/sheets.routes';
 import { teamsRoutes } from './feature/teams/teams.routes';
@@ -31,6 +32,7 @@ export const createApp = (
     .route('/', teamsRoutes())
     .route('/', whitelistRoutes())
     .route('/', catalogRoutes())
+    .route('/', rulesRoutes())
     .route('/', pageDataRoutes())
     .all('*', (c) => c.json({ error: 'Introuvable.' }, 404));
 

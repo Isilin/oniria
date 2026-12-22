@@ -2,7 +2,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import { STRING_MAX, TEXT_MAX } from '@/lib/sheet/fields';
 import { MEDIA, MOTION } from '@/theme/theme';
 import { TextField, Typography, TypographyProps } from '@mui/material';
-import { KeyboardEvent, useState } from 'react';
+import { KeyboardEvent, useId, useState } from 'react';
 import Written from './written';
 
 export type EditableValue = string | number | null | undefined;
@@ -23,6 +23,8 @@ interface Props {
    * court (200) sur une ligne, un texte sur plusieurs.
    */
   maxLength?: number;
+  /** Propositions pendant la saisie ; on peut toujours écrire autre chose. */
+  suggestions?: string[];
   'aria-label'?: string;
   /**
    * Style du texte affiché. Par défaut `hand` : ce que le joueur écrit est
@@ -41,6 +43,7 @@ const EditableField = ({
   minWidth,
   fullWidth,
   maxLength,
+  suggestions = [],
   'aria-label': ariaLabel,
   variant = 'hand',
 }: Props) => {
@@ -48,6 +51,7 @@ const EditableField = ({
   // Brouillon pendant l'édition ; null = on affiche la valeur reçue, qui
   // reste donc à jour si elle change ailleurs (recalcul, autre onglet…).
   const [draft, setDraft] = useState<string | null>(null);
+  const listId = useId();
   const focused = draft !== null;
   const currentValue = draft ?? asString;
   const setFocused = (on: boolean) => setDraft(on ? asString : null);
@@ -160,7 +164,7 @@ const EditableField = ({
     );
   }
 
-  return (
+  const field = (
     <TextField
       autoFocus
       value={currentValue}
@@ -174,6 +178,7 @@ const EditableField = ({
       slotProps={{
         htmlInput: {
           'aria-label': ariaLabel,
+          list: suggestions.length ? listId : undefined,
           maxLength:
             type === 'number'
               ? undefined
@@ -185,6 +190,17 @@ const EditableField = ({
         maxWidth: fullWidth ? undefined : 400,
       }}
     />
+  );
+  if (!suggestions.length) return field;
+  return (
+    <>
+      {field}
+      <datalist id={listId}>
+        {suggestions.map((s) => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+    </>
   );
 };
 

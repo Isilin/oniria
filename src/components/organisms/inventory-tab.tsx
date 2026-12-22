@@ -1,12 +1,5 @@
-import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { hasOeuvre, qualityWarning, thrownRange } from '@/lib/rules';
-import type { CatalogEquipmentModel } from '@/lib/db/sheet';
-import {
-  type EquipmentKind,
-  itemFromModel,
-  KIND_COLLECTION,
-} from '@/lib/sheet/equipment-models';
 import {
   ARMOR_COVERAGE_OPTIONS,
   ARMOR_WEIGHT_OPTIONS,
@@ -14,16 +7,9 @@ import {
   prerequisiteOf,
 } from '@/lib/sheet/display';
 import WarningIcon from '@mui/icons-material/WarningAmber';
-import {
-  Autocomplete,
-  Box,
-  MenuItem,
-  Select,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Box, MenuItem, Select, Tooltip, Typography } from '@mui/material';
 import EditableField from '../atoms/editable-field';
+import CatalogPicker from '../molecules/catalog-picker';
 import SectionCard from '../molecules/section-card';
 import PropertyPicker, { type Property } from '../molecules/property-picker';
 import SheetField from '../molecules/sheet-field';
@@ -56,49 +42,6 @@ const Properties = ({
       value={row.properties ?? []}
       editable={canEdit && !row.lostAt}
       onChange={onChange}
-    />
-  );
-};
-
-/**
- * Ajoute une ligne pré-remplie depuis le catalogue du MJ, groupé par
- * catégorie. La ligne reste ensuite modifiable sur la fiche.
- */
-const CatalogPicker = ({ id, kind }: { id: string; kind: EquipmentKind }) => {
-  const { canEdit, createItem } = useSheet(id);
-  const { catalog } = useCatalog();
-  const models = (catalog?.equipmentModels ?? []).filter(
-    (m) => m.kind === kind,
-  );
-  if (!canEdit || models.length === 0) return null;
-  return (
-    <Autocomplete<CatalogEquipmentModel>
-      size="small"
-      sx={{ minWidth: 260, maxWidth: 360 }}
-      options={models}
-      groupBy={(m) => m.category}
-      getOptionLabel={(m) => m.name}
-      value={null}
-      blurOnSelect
-      onChange={(_, model) => {
-        if (model) {
-          void createItem(KIND_COLLECTION[kind], itemFromModel(model));
-        }
-      }}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          variant="standard"
-          placeholder="Ajouter depuis le catalogue…"
-          slotProps={{
-            ...params.slotProps,
-            htmlInput: {
-              ...params.slotProps.htmlInput,
-              'aria-label': 'Ajouter depuis le catalogue',
-            },
-          }}
-        />
-      )}
     />
   );
 };

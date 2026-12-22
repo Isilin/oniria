@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 
+import { itemFromModel } from '@/lib/sheet/equipment-models';
+
 import { fakeGoogle } from './testing/fake-google';
 import { startTestDatabase } from './testing/test-db';
 
@@ -399,6 +401,146 @@ describe('fiches', () => {
     ).toBe(404);
   });
 
+  it('fiche cachée : introuvable pour les joueurs, sauf partage', async () => {
+    const create = async (as: string, body: object) =>
+      (await call('/api/sheets', { as, method: 'POST', body })).json();
+    const share = (body: object, as = MJ) =>
+      call(`/api/sheets/${id}/sharing`, { as, method: 'PUT', body });
+    const pdfStatus = async (as: string) =>
+      (await call(`/api/sheets/${id}/pdf`, { as })).status;
+    /** Ce que voit `as` : liste, fiche et page, toujours d'accord. */
+    const sees = async (as: string) => {
+      const list = await (await call('/api/sheets', { as })).json();
+      const seen = [
+        [...list.own, ...list.others].some((s) => s.id === id),
+        (await call(`/api/sheets/${id}`, { as })).status === 200,
+        (await call(`/sheet/${id}`, { as })).status === 200,
+      ];
+      expect(new Set(seen).size, seen.join()).toBe(1);
+      // Le PDF suit : refusé ici ; composé dans le test suivant (lent).
+      if (!seen[0]) expect(await pdfStatus(as)).toBe(404);
+      return seen[0];
+    };
+    const visibility = async (as: string) => {
+      const list = await (await call('/api/sheets', { as })).json();
+      return [...list.own, ...list.others].find((s) => s.id === id)?.visibility;
+    };
+
+    // Un joueur ne crée pas de fiche cachée, et ne cache pas la sienne.
+    const own = await create(JOUEUSE, { name: 'Ouverte', hidden: true });
+    expect(own.hidden).toBe(false);
+    await call(`/api/sheets/${own.id}`, {
+      as: JOUEUSE,
+      method: 'PATCH',
+      body: { hidden: true },
+    });
+    expect((await call(`/api/sheets/${own.id}`, { as: JOUEUR })).status).toBe(
+      200,
+    );
+
+    const { id, hidden } = await create(MJ, { name: 'Traître', hidden: true });
+    expect(hidden).toBe(true);
+    expect(await sees(MJ)).toBe(true);
+    expect(await sees(JOUEUSE)).toBe(false);
+    expect(await visibility(MJ)).toBe('hidden');
+
+    // Ni la modification ni le partage ne révèlent qu'elle existe.
+    const patch = await call(`/api/sheets/${id}`, {
+      as: JOUEUSE,
+      method: 'PATCH',
+      body: { name: 'Vue' },
+    });
+    expect(patch.status).toBe(404);
+    expect((await share({ hidden: false }, JOUEUSE)).status).toBe(403);
+    expect(
+      (await call(`/api/sheets/${id}/sharing`, { as: JOUEUSE })).status,
+    ).toBe(403);
+
+    // Un autre MJ la voit sans partage.
+    await prisma.user.create({
+      data: { id: 'autre-mj', name: 'Autre MJ', role: 'ADMIN' },
+    });
+    expect(await sees('autre-mj')).toBe(true);
+
+    // Par joueur : lecture seule.
+    const saved = await (
+      await share({ hidden: true, userIds: [JOUEUSE, 'parti'] })
+    ).json();
+    expect(saved).toMatchObject({
+      hidden: true,
+      userIds: [JOUEUSE],
+      teamIds: [],
+    });
+    expect(saved.users.map((u: { id: string }) => u.id)).not.toContain(MJ);
+    expect(await sees(JOUEUSE)).toBe(true);
+    expect(await sees(JOUEUR)).toBe(false);
+    expect(await visibility(MJ)).toBe('shared');
+    expect(await visibility(JOUEUSE)).toBeNull();
+    expect(
+      (await call(`/api/sheets/${id}`, { as: JOUEUSE, method: 'DELETE' }))
+        .status,
+    ).toBe(403);
+
+    // Par table : qui y a un personnage, tant qu'il y est.
+    const member = await create(JOUEUR, { name: 'Membre' });
+    const team = await prisma.team.create({
+      data: { name: 'Complices', members: { connect: { id: member.id } } },
+    });
+    await share({ hidden: true, teamIds: [team.id] });
+    expect(await sees(JOUEUR)).toBe(true);
+    expect(await sees(JOUEUSE)).toBe(false);
+    await call(`/api/teams/${team.id}/members/${member.id}`, {
+      as: MJ,
+      method: 'DELETE',
+    });
+    expect(await sees(JOUEUR)).toBe(false);
+
+    // À tous, puis cachée de nouveau : l'ancien partage est oublié.
+    await share({ hidden: false, userIds: [JOUEUSE] });
+    expect(await sees(JOUEUR)).toBe(true);
+    await share({ hidden: true });
+    expect(await sees(JOUEUSE)).toBe(false);
+
+    for (const body of [
+      {},
+      { hidden: 'oui' },
+      { hidden: true, userIds: 'x' },
+    ]) {
+      expect((await share(body)).status).toBe(400);
+    }
+    expect(
+      (
+        await call('/api/sheets/inconnue/sharing', {
+          as: MJ,
+          method: 'PUT',
+          body: { hidden: true },
+        })
+      ).status,
+    ).toBe(404);
+
+    // Les autres tests repartent des données d'origine.
+    await prisma.team.delete({ where: { id: team.id } });
+    await prisma.sheet.deleteMany({
+      where: { id: { in: [id, own.id, member.id] } },
+    });
+    await prisma.user.delete({ where: { id: 'autre-mj' } });
+  });
+
+  it('fiche cachée : le PDF s’exporte pour qui la voit', async () => {
+    const { id } = await prisma.sheet.create({
+      data: {
+        name: 'Partagée',
+        hidden: true,
+        user: { connect: { id: MJ } },
+        sharedUsers: { connect: { id: JOUEUSE } },
+      },
+    });
+    const pdf = await call(`/api/sheets/${id}/pdf`, { as: JOUEUSE });
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers.get('Content-Type')).toBe('application/pdf');
+    await prisma.sheet.delete({ where: { id } });
+  }, 30_000);
+
   it('compétences : prérequis en groupes, prérequis écrit réservé au MJ', async () => {
     const skill = (
       name: string,
@@ -689,6 +831,209 @@ describe('catalogue, propriétés, réglages', () => {
         })
       ).status,
     ).toBe(404);
+  });
+
+  it('catalogue de règles : le MJ écrit, sans casser les fiches', async () => {
+    const as = MJ;
+    const write = (method: string, path: string, body?: object, who = MJ) =>
+      call(`/api/${path}`, { as: who, method, ...(body ? { body } : {}) });
+    const made = async (path: string, body: object) => {
+      const response = await write('POST', path, body);
+      expect(response.status, path).toBe(200);
+      return response.json();
+    };
+    const status = async (...args: Parameters<typeof write>) =>
+      (await write(...args)).status;
+    const { id: sheetId } = await (
+      await write('POST', 'sheets', { name: 'Témoin' }, JOUEUSE)
+    ).json();
+    const own = (collection: string, body: object) =>
+      write('POST', `sheets/${sheetId}/${collection}`, body, JOUEUSE);
+
+    // Les joueurs n'écrivent nulle part.
+    for (const path of [
+      'skills',
+      'potentials',
+      'potential-types',
+      'corpus-types',
+      'aspects',
+    ]) {
+      expect(await status('POST', path, { name: 'X' }, JOUEUSE), path).toBe(
+        403,
+      );
+      expect(await status('PATCH', `${path}/x`, { name: 'X' }, JOUEUSE)).toBe(
+        403,
+      );
+      expect(await status('DELETE', `${path}/x`, undefined, JOUEUSE)).toBe(403);
+      expect(await status('POST', path, { name: ' ' }), path).toBe(400);
+      expect(await status('DELETE', `${path}/x`), path).toBe(404);
+    }
+
+    // Compétences : prérequis en groupes, doublon, boucle.
+    const skill = (name: string, more: object = {}) => ({
+      type: 'GENERAL',
+      degree: 'BASE',
+      category: 'Essais',
+      name,
+      ...more,
+    });
+    const base = await made('skills', skill('Une'));
+    const other = await made('skills', skill('Deux'));
+    const top = await made(
+      'skills',
+      skill('Trois', { degree: 'PRINCIPLE', requires: [[base.id, other.id]] }),
+    );
+    expect(top.requires).toHaveLength(2);
+    expect(await status('POST', 'skills', skill('Une'))).toBe(409);
+    expect(
+      await status('PATCH', `skills/${base.id}`, { requires: [[top.id]] }),
+    ).toBe(200); // Par « Deux », on y arrive encore.
+    expect(
+      await status('PATCH', `skills/${other.id}`, { requires: [[top.id]] }),
+    ).toBe(400);
+    expect(
+      await status('PATCH', `skills/${top.id}`, {
+        requires: [[base.id], [base.id]],
+      }),
+    ).toBe(400);
+    expect(
+      await status('PATCH', `skills/${top.id}`, { requires: [['parti']] }),
+    ).toBe(400);
+    await write('PATCH', `skills/${base.id}`, { requires: [] });
+    // Un refus ne laisse rien à moitié écrit.
+    const kept = await prisma.skillPrerequisite.count({
+      where: { skillId: top.id },
+    });
+    expect(kept).toBe(2);
+
+    // Sur une fiche : le nom change, pas le prix ; et elle y reste.
+    expect((await own('skills', { skillId: base.id })).status).toBe(200);
+    expect(
+      await status('PATCH', `skills/${base.id}`, {
+        name: 'Un',
+        degree: 'BASE',
+      }),
+    ).toBe(200);
+    const priced = await write('PATCH', `skills/${base.id}`, {
+      degree: 'MASTERY',
+    });
+    expect(priced.status).toBe(409);
+    expect((await priced.json()).error).toContain('Témoin');
+    expect(await status('DELETE', `skills/${base.id}`)).toBe(409);
+    // Demandée par une autre : la supprimer ouvrirait « Trois » à tous.
+    expect(await status('DELETE', `skills/${other.id}`)).toBe(409);
+    expect(await status('DELETE', `skills/${top.id}`)).toBe(200);
+    expect(await status('DELETE', `skills/${other.id}`)).toBe(200);
+
+    // Spyrée : la catégorie naît et disparaît avec ses types.
+    const type = await made('potential-types', {
+      name: 'Type essai',
+      category: 'Catégorie essai',
+    });
+    const potential = await made('potentials', {
+      name: 'Potentiel essai',
+      typeId: type.id,
+    });
+    expect(await status('POST', 'potentials', { name: 'Y', typeId: 'x' })).toBe(
+      400,
+    );
+    expect(await status('DELETE', `potential-types/${type.id}`)).toBe(409);
+    expect(
+      (await own('spyree', { potentialId: potential.id, level: 1 })).status,
+    ).toBe(200);
+    expect(await status('DELETE', `potentials/${potential.id}`)).toBe(409);
+
+    // Corpus et propriétés : même garde.
+    const corpus = await made('corpus-types', { name: 'Corpus essai' });
+    expect((await own('corpus', { typeId: corpus.id })).status).toBe(200);
+    expect(await status('DELETE', `corpus-types/${corpus.id}`)).toBe(409);
+    const property = await made('properties', { name: 'Essayée' });
+    expect(
+      (await own('armors', { name: 'Cotte', properties: [property.id] }))
+        .status,
+    ).toBe(200);
+    expect(await status('DELETE', `properties/${property.id}`)).toBe(409);
+    await made('properties', { name: 'Autre essai' }).then(async (p) => {
+      expect(
+        await status('PATCH', `properties/${p.id}`, { name: 'ESSAYÉE' }),
+      ).toBe(409);
+      expect(await status('DELETE', `properties/${p.id}`)).toBe(200);
+    });
+
+    // Aspects : de simples propositions.
+    const aspect = await made('aspects', { name: 'Errant' });
+    const catalog = await (await call('/api/catalog', { as })).json();
+    expect(catalog.aspects).toContainEqual(aspect);
+    expect(await status('DELETE', `aspects/${aspect.id}`)).toBe(200);
+
+    // La fiche partie, tout se supprime.
+    expect(await status('DELETE', `sheets/${sheetId}`)).toBe(200);
+    for (const path of [
+      `skills/${base.id}`,
+      `potentials/${potential.id}`,
+      `potential-types/${type.id}`,
+      `corpus-types/${corpus.id}`,
+      `properties/${property.id}`,
+    ]) {
+      expect(await status('DELETE', path), path).toBe(200);
+    }
+    expect(
+      await prisma.potentialCategory.count({
+        where: { name: 'Catégorie essai' },
+      }),
+    ).toBe(0);
+  });
+
+  it('catalogue : sortilèges et golems, jusqu’à la fiche', async () => {
+    const property = await prisma.property.create({ data: { name: 'Lourde' } });
+    const { id } = await (
+      await call('/api/sheets', {
+        as: JOUEUSE,
+        method: 'POST',
+        body: { name: 'Mage' },
+      })
+    ).json();
+    const cases = [
+      {
+        kind: 'SPELL',
+        collection: 'spells',
+        data: { incantation: 'Mots', targeting: 'Soi', effect: 'a\nb' },
+      },
+      {
+        kind: 'GOLEM',
+        collection: 'golems',
+        data: { artefact: 'Bague', symbiosis: 'Oui', heart: 'Pierre' },
+      },
+    ];
+    for (const { kind, collection, data } of cases) {
+      const created = await call('/api/equipment-models', {
+        as: MJ,
+        method: 'POST',
+        body: {
+          kind,
+          category: 'Divers',
+          name: 'Essai',
+          // Ni champ d'une autre liste, ni propriété d'équipement.
+          data: { ...data, damage: 5 },
+          properties: [property.id],
+        },
+      });
+      expect(created.status).toBe(200);
+      const model = await created.json();
+      expect(model).toMatchObject({ kind, data, properties: [] });
+      expect(model.data).toEqual(data);
+
+      const item = await call(`/api/sheets/${id}/${collection}`, {
+        as: JOUEUSE,
+        method: 'POST',
+        body: itemFromModel(model),
+      });
+      expect(item.status).toBe(200);
+      expect(await item.json()).toMatchObject({ name: 'Essai', ...data });
+      await prisma.equipmentModel.delete({ where: { id: model.id } });
+    }
+    await prisma.sheet.delete({ where: { id } });
+    await prisma.property.delete({ where: { id: property.id } });
   });
 
   it('réglages : fusionnés et relus', async () => {

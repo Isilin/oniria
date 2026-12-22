@@ -7,6 +7,7 @@ import {
   parentPrerequisite,
   prerequisitesMet,
   requirementGroups,
+  attainableSkills,
 } from './skills';
 
 const req = (prerequisiteId: string, group = 0) => ({ prerequisiteId, group });
@@ -102,5 +103,26 @@ describe('texte des prérequis manquants', () => {
       'A et (B ou C)',
     );
     expect(describeGroups([['b', 'c']], (id) => names[id])).toBe('B ou C');
+  });
+});
+
+describe('compétences accessibles', () => {
+  const skill = (id: string, ...groups: string[][]) => ({
+    id,
+    requires: groups.flatMap((ids, group) =>
+      ids.map((prerequisiteId) => ({ prerequisiteId, group })),
+    ),
+  });
+
+  it('suit les prérequis de proche en proche', () => {
+    const skills = [skill('c', ['b'], ['a']), skill('b', ['a']), skill('a')];
+    expect([...attainableSkills(skills)].sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('écarte une boucle, sauf si un autre chemin y mène', () => {
+    const loop = [skill('a', ['b']), skill('b', ['a']), skill('c')];
+    expect([...attainableSkills(loop)]).toEqual(['c']);
+    const open = [skill('a', ['b']), skill('b', ['a', 'c']), skill('c')];
+    expect(attainableSkills(open).size).toBe(3);
   });
 });

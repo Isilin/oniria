@@ -1,0 +1,176 @@
+import useAnchor from '@/lib/hooks/use-anchor';
+import { useCatalog } from '@/lib/hooks/use-catalog';
+import { Box, CircularProgress, Tab, Tabs } from '@mui/material';
+import LoadError from '../atoms/load-error';
+import TabContent from '../atoms/tab-content';
+import CatalogTable from './catalog-table';
+import EquipmentCatalog from './equipment-catalog';
+import SkillCatalog from './skill-catalog';
+
+const TABS = ['Compétences', 'Schémas', 'Magie', 'Équipement', 'Aspects'];
+
+/** Types de Corpus, types de potentiel et potentiels de la Spyrée. */
+const SchemesCatalog = () => {
+  const { catalog } = useCatalog();
+  if (!catalog) return null;
+  const { corpusTypes, potentialTypes, potentials } = catalog;
+  const types = potentialTypes.map((t) => ({
+    id: t.id,
+    name: t.name,
+    category: t.category.name,
+  }));
+  return (
+    <>
+      <CatalogTable
+        title="Types de Corpus"
+        path="corpus-types"
+        rows={corpusTypes}
+        columns={[{ key: 'name', label: 'Nom' }]}
+        newName="Nouveau type"
+        addLabel="Ajouter un type de Corpus"
+        emptyLabel="Aucun type."
+      />
+      <CatalogTable
+        title="Types de potentiel"
+        hint="La catégorie regroupe les types ; une catégorie sans type disparaît."
+        path="potential-types"
+        rows={types}
+        columns={[
+          { key: 'category', label: 'Catégorie', minWidth: '8rem' },
+          { key: 'name', label: 'Nom' },
+        ]}
+        newName="Nouveau type"
+        defaults={{ category: types.at(-1)?.category ?? 'Divers' }}
+        addLabel="Ajouter un type de potentiel"
+        emptyLabel="Aucun type."
+      />
+      <CatalogTable
+        title="Potentiels de la Spyrée"
+        path="potentials"
+        rows={potentials}
+        columns={[
+          {
+            key: 'typeId',
+            label: 'Type',
+            type: 'select',
+            required: true,
+            options: types.map((t) => ({ value: t.id, label: t.name })),
+          },
+          { key: 'name', label: 'Nom' },
+          { key: 'description', label: 'Description', type: 'multiline' },
+        ]}
+        newName="Nouveau potentiel"
+        // Un potentiel a toujours un type : il en faut un d'abord.
+        defaults={types.length ? { typeId: types[0].id } : null}
+        addLabel="Ajouter un potentiel"
+        emptyLabel="Aucun potentiel."
+      />
+    </>
+  );
+};
+
+const PropertyCatalog = () => {
+  const { catalog } = useCatalog();
+  return (
+    <CatalogTable
+      title="Propriétés d'équipement"
+      hint="La propriété « Hybride » donne à une arme sa valeur requise à deux mains : la renommer retire cet effet."
+      path="properties"
+      rows={catalog?.properties ?? []}
+      columns={[
+        { key: 'name', label: 'Nom' },
+        { key: 'description', label: 'Description', type: 'multiline' },
+      ]}
+      newName="Nouvelle propriété"
+      addLabel="Ajouter une propriété"
+      emptyLabel="Aucune propriété."
+    />
+  );
+};
+
+const AspectCatalog = () => {
+  const { catalog } = useCatalog();
+  return (
+    <CatalogTable
+      title="Aspects"
+      hint="Proposés dans le champ « Aspect » de la fiche, où chacun peut toujours écrire autre chose."
+      path="aspects"
+      rows={catalog?.aspects ?? []}
+      columns={[{ key: 'name', label: 'Nom' }]}
+      newName="Nouvel aspect"
+      addLabel="Ajouter un aspect"
+      emptyLabel="Aucun aspect."
+    />
+  );
+};
+
+/** La page Catalogue du MJ : un onglet par partie de la fiche. */
+const RulesCatalog = () => {
+  const anchor = useAnchor();
+  const value = anchor >= 0 && anchor < TABS.length ? anchor : 0;
+  const { catalog, error, retry } = useCatalog();
+
+  if (!catalog) {
+    return error ? (
+      <LoadError
+        what="Le catalogue n'a pas pu être lu."
+        error={error}
+        onRetry={retry}
+      />
+    ) : (
+      <CircularProgress />
+    );
+  }
+
+  const content = [
+    <SkillCatalog key="skills" />,
+    <SchemesCatalog key="schemes" />,
+    <EquipmentCatalog key="magic" kinds={['SPELL', 'GOLEM']} />,
+    <>
+      <EquipmentCatalog kinds={['MELEE', 'RANGE', 'ARMOR']} />
+      <PropertyCatalog />
+    </>,
+    <AspectCatalog key="aspects" />,
+  ];
+
+  return (
+    <>
+      <Tabs
+        value={value}
+        onChange={(_, next) => {
+          window.location.hash = String(next);
+        }}
+        variant="scrollable"
+        scrollButtons="auto"
+        sx={{ alignSelf: 'stretch', width: '100%', maxWidth: '100%' }}
+      >
+        {TABS.map((label, index) => (
+          <Tab
+            key={label}
+            id={`tab${index}`}
+            aria-controls={`tabpanel${index}`}
+            label={label}
+          />
+        ))}
+      </Tabs>
+      {TABS.map((label, index) => (
+        <TabContent key={label} index={index} active={value === index}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+              width: '100%',
+              minWidth: 0,
+              pt: 2,
+            }}
+          >
+            {content[index]}
+          </Box>
+        </TabContent>
+      ))}
+    </>
+  );
+};
+
+export default RulesCatalog;

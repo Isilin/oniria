@@ -14,6 +14,16 @@ export const useCatalog = () => {
     mutate,
   } = useSWR<Catalog>(CATALOG_URL, fetcher, { revalidateOnFocus: false });
 
+  /** Une écriture du MJ sur `/api/<path>`, puis relecture du catalogue. */
+  const write = async (
+    method: 'POST' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: Record<string, unknown>,
+  ) => {
+    await request(method, `/api/${path}`, body);
+    await mutate();
+  };
+
   const createProperty = async (name: string) => {
     const property = await request<Catalog['properties'][number]>(
       'POST',
@@ -71,6 +81,7 @@ export const useCatalog = () => {
     isLoading,
     /** Relit les catalogues (après une erreur de lecture). */
     retry: () => mutate(),
+    write,
     createProperty,
     createModel,
     updateModel,

@@ -7,13 +7,14 @@ import {
   PREREQUISITE_STAT_OPTIONS,
 } from '@/lib/sheet/display';
 import {
-  EQUIPMENT_KINDS,
   type EquipmentKind,
+  hasProperties,
   KIND_LABELS,
 } from '@/lib/sheet/equipment-models';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import PropertyPicker, { type Property } from '../molecules/property-picker';
 import SectionCard from '../molecules/section-card';
+import { freeName } from './catalog-table';
 import CollectionTable, { type Column } from './collection-table';
 
 /** Un modèle à plat : ses champs (`data`) au niveau du nom. */
@@ -106,6 +107,18 @@ const COLUMNS: Record<EquipmentKind, Column<ModelRow>[]> = {
     n('solidity', 'Solidité'),
     ...PREREQUISITE,
   ],
+  // Les colonnes de la fiche (magic-card.tsx).
+  SPELL: [
+    { key: 'incantation', label: 'Incantation' },
+    { key: 'targeting', label: 'Ciblage' },
+    { key: 'duration', label: 'Durée' },
+    { key: 'effect', label: 'Effets', type: 'multiline' },
+  ],
+  GOLEM: [
+    { key: 'artefact', label: 'Artefact', type: 'multiline' },
+    { key: 'symbiosis', label: 'Symbiose', type: 'multiline' },
+    { key: 'heart', label: 'Cœur', type: 'multiline' },
+  ],
 };
 
 const KindTable = ({ kind }: { kind: EquipmentKind }) => {
@@ -135,17 +148,25 @@ const KindTable = ({ kind }: { kind: EquipmentKind }) => {
     );
   };
 
-  const add = () => {
-    const taken = new Set(models.map((m) => m.name));
-    let index = 1;
-    while (taken.has(`Nouveau modèle ${index}`)) index += 1;
+  const add = () =>
     run(() =>
       createModel({
         kind,
         category: models.at(-1)?.category ?? 'Divers',
-        name: `Nouveau modèle ${index}`,
+        name: freeName('Nouveau modèle', models),
       }),
     );
+
+  const properties: Column<ModelRow> = {
+    key: 'properties',
+    label: 'Propriétés',
+    render: (row) => (
+      <PropertyPicker
+        value={row.properties}
+        editable
+        onChange={(ids) => run(() => updateModel(row.id, { properties: ids }))}
+      />
+    ),
   };
 
   return (
@@ -157,19 +178,7 @@ const KindTable = ({ kind }: { kind: EquipmentKind }) => {
           { key: 'category', label: 'Catégorie', minWidth: '8rem' },
           { key: 'name', label: 'Nom' },
           ...COLUMNS[kind],
-          {
-            key: 'properties',
-            label: 'Propriétés',
-            render: (row) => (
-              <PropertyPicker
-                value={row.properties}
-                editable
-                onChange={(ids) =>
-                  run(() => updateModel(row.id, { properties: ids }))
-                }
-              />
-            ),
-          },
+          ...(hasProperties(kind) ? [properties] : []),
         ]}
         onAdd={add}
         onUpdate={update}
@@ -182,20 +191,20 @@ const KindTable = ({ kind }: { kind: EquipmentKind }) => {
 };
 
 /**
- * Catalogue d'équipement du MJ : les modèles que l'inventaire propose
+ * Modèles d'équipement, de sortilèges ou de golems que la fiche propose
  * (« Ajouter depuis le catalogue »). Modifier un modèle ne touche pas les
  * fiches qui l'ont déjà ajouté.
  */
-const EquipmentCatalog = () => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+const EquipmentCatalog = ({ kinds }: { kinds: EquipmentKind[] }) => (
+  <>
     <Typography variant="body2" color="textSecondary">
-      Les joueurs ajoutent ces modèles à leur inventaire, puis les ajustent sur
-      leur fiche. Modifier un modèle ne change pas les fiches qui l’ont déjà.
+      Les joueurs ajoutent ces modèles à leur fiche, puis les ajustent. Modifier
+      un modèle ne change pas les fiches qui l’ont déjà.
     </Typography>
-    {EQUIPMENT_KINDS.map((kind) => (
+    {kinds.map((kind) => (
       <KindTable key={kind} kind={kind} />
     ))}
-  </Box>
+  </>
 );
 
 export default EquipmentCatalog;

@@ -7,8 +7,8 @@ import { EQUIPMENT_MODELS, PROPERTIES } from './equipment/parse';
  * Les propriétés n'ont pas de nom unique en base : on cherche sans casse,
  * comme la route qui en crée. Leur description suit le seed.
  *
- * Les modèles ne sont que créés : le MJ les modifie ensuite dans l'appli
- * (page Catalogue), un nouveau passage ne revient pas sur ses changements.
+ * Un modèle déjà là garde les changements du MJ (page Catalogue) ; un modèle
+ * qu'il a supprimé est recréé.
  */
 const seed = async (prisma: PrismaClient) => {
   const ids = new Map<string, string>();

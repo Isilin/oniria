@@ -62,12 +62,32 @@ export type SheetWithUser = Prisma.SheetGetPayload<{
  */
 export type SheetXpStatus = 'creation' | 'ready' | null;
 
-export type SheetListItem = SheetWithUser & { xpStatus: SheetXpStatus };
+/**
+ * Une fiche que tout le monde ne voit pas : `hidden` (les MJ et son
+ * propriétaire seulement), `shared` (aussi des joueurs ou des tables
+ * choisis). `null` : visible de tous, ou simplement partagée avec toi.
+ */
+export type SheetVisibility = 'hidden' | 'shared' | null;
+
+export type SheetListItem = SheetWithUser & {
+  xpStatus: SheetXpStatus;
+  visibility: SheetVisibility;
+};
 
 /** Fiches de l'accueil : les siennes, puis celles des autres. */
 export interface SheetGetResult {
   own: SheetListItem[];
   others: SheetListItem[];
+}
+
+/** Partage d'une fiche (MJ) : l'état actuel, et les choix possibles. */
+export interface SheetSharing {
+  hidden: boolean;
+  /** Joueurs et tables qui voient la fiche bien qu'elle soit cachée. */
+  userIds: string[];
+  teamIds: string[];
+  users: { id: string; name: string | null }[];
+  teams: { id: string; name: string | null }[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -106,6 +126,14 @@ export type CatalogPotential = Prisma.PotentialGetPayload<{
   include: typeof POTENTIAL_INCLUDE;
 }>;
 
+export const POTENTIAL_TYPE_INCLUDE = {
+  category: true,
+} satisfies Prisma.PotentialTypeInclude;
+
+export type CatalogPotentialType = Prisma.PotentialTypeGetPayload<{
+  include: typeof POTENTIAL_TYPE_INCLUDE;
+}>;
+
 export const EQUIPMENT_MODEL_INCLUDE = {
   properties: { select: { id: true, name: true, description: true } },
 } as const;
@@ -116,8 +144,12 @@ export type CatalogEquipmentModel = Prisma.EquipmentModelGetPayload<{
 
 export interface Catalog {
   corpusTypes: Prisma.CorpusTypeGetPayload<object>[];
+  /** Tous les types, même sans potentiel : le MJ y range les siens. */
+  potentialTypes: CatalogPotentialType[];
   potentials: CatalogPotential[];
   skills: CatalogSkill[];
   properties: Prisma.PropertyGetPayload<object>[];
   equipmentModels: CatalogEquipmentModel[];
+  /** Propositions pour le champ « Aspect » de la fiche. */
+  aspects: Prisma.AspectGetPayload<object>[];
 }

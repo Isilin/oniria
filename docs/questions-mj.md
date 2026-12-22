@@ -6,9 +6,10 @@ spyrales et martiales, mécanismes du conflit, fiche digitale, « Générique »
 restent muets, l'application a fait un **choix provisoire**. Cette page les
 liste, avec l'endroit où les changer.
 
-Les catalogues sont dans [`prisma/seeds`](../prisma/seeds). Un renommage de
-compétence passe aussi par une migration, pour que les fiches suivent (voir le
-README, « Catalogues de règles »).
+Le contenu de départ des catalogues est dans
+[`prisma/seeds`](../prisma/seeds). En production, une réponse du MJ s'applique
+dans la page Catalogue, ou par une migration (voir le README, « Catalogues de
+règles »).
 
 ## Compétences
 
@@ -54,3 +55,4 @@ README, « Catalogues de règles »).
 | 28  | Armure : l'appli avait un seul « type » (Légère, Partielle, Complète) ; les tableaux ont deux axes, poids et couverture.                                                | Deux champs. Les armures existantes : Légère → poids léger ; Partielle → couverture partielle ; Complète → couverture intégrale.         | migration `20261216000000`        |
 | 29  | Améliorations et enchantements d'armure (Renforcée, Pierreuse, De néant…) : leurs modificateurs varient (« +3/5/8 », « x1,5 contre échos »).                          | Des propriétés, avec leurs modificateurs écrits dans la description. Le MJ reporte les chiffres sur la ligne de l'armure.                | `prisma/seeds/equipment/data.ts`  |
 | 30  | Enchantements « Idéale » et « Immergée » : lignes vides dans le tableau.                                                                                                 | Pas créés.                                                                                                                               | `prisma/seeds/equipment/data.ts`  |
+| 31  | Qualité des armes et des armures : quelle est son échelle (0 à 3, 0 à 100…) ? Quelles valeurs change-t-elle (dégâts, protection, solidité, encombrement, facultés…), et de combien ? Qu'est-ce qui la fait varier (fabrication, usure, réparation) ? Quelle qualité a un objet du catalogue ? Voir aussi la question 23. | Un nombre saisi à la main sur la fiche, sans effet sur les calculs ; seul le seuil de 60 (Œuvre) est signalé. Un objet du catalogue arrive sans qualité. | `src/lib/rules/index.ts`          |
