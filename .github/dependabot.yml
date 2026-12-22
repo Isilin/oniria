@@ -1,0 +1,52 @@
+version: 2
+
+updates:
+  - package-ecosystem: 'npm'
+    directory: '/'
+    # Gitflow : les mises à jour passent par develop, comme le reste.
+    target-branch: 'develop'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      timezone: 'Europe/Paris'
+    open-pull-requests-limit: 10
+    commit-message:
+      # chore(deps) / chore(deps-dev) : release-please n'en fait pas une version.
+      prefix: 'chore'
+      prefix-development: 'chore'
+      include: 'scope'
+    # Une PR par type de dépendance pour les versions mineures et correctives ;
+    # chaque version majeure a la sienne. Une dépendance va dans le premier
+    # groupe qui lui correspond : les paquets qui doivent garder la même
+    # version avancent ensemble, majeures comprises.
+    groups:
+      vite-plus:
+        patterns: ['vite', 'vite-plus', '@voidzero-dev/*']
+      prisma:
+        patterns: ['prisma', '@prisma/*']
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      mui:
+        patterns: ['@mui/*']
+      pglite:
+        patterns: ['@electric-sql/*']
+      prod-minor-patch:
+        dependency-type: 'production'
+        update-types: ['minor', 'patch']
+      dev-minor-patch:
+        dependency-type: 'development'
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    target-branch: 'develop'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      timezone: 'Europe/Paris'
+    commit-message:
+      prefix: 'ci'
+      include: 'scope'
+    groups:
+      actions:
+        patterns: ['*']
