@@ -269,6 +269,9 @@ gestionnaire, la tester avant de lire ses champs (`if (!value) return;` avant
   Secrets : `COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_APP_UUID`.
 - **CI** : [`ci.yml`](.github/workflows/ci.yml) lance `vp check`, `vp test`,
   `vp build` et `vp pack`, puis teste l'image sans base et contre un Postgres 18.
+- **Dépendances** : Dependabot ([`dependabot.yml`](.github/dependabot.yml)) ouvre
+  ses PR vers `develop` chaque lundi, regroupées ; elles ne déclenchent pas de
+  release à elles seules.
 
 ## Aperçus (Vercel)
 
