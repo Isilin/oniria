@@ -10,20 +10,21 @@ type Seed = (prisma: PrismaClient) => Promise<unknown>;
  * Catalogues de règles, dans l'ordre d'application (celui des noms de
  * fichiers). Imports statiques : le seed peut être empaqueté dans l'image.
  *
- * `startup` : catalogue que seul le code écrit, rejoué à chaque démarrage de
- * l'image (DB_SEED=1) pour suivre la version déployée. L'équipement n'en est
- * pas : le MJ le modifie dans l'appli (page Catalogue), et un passage
- * recréerait les modèles qu'il a retirés ou renommés.
+ * `once` : catalogue que le MJ modifie ensuite dans l'appli (page Catalogue).
+ * Le démarrage de l'image (DB_SEED=1) ne le remplit qu'une fois : un second
+ * passage recréerait les modèles que le MJ a retirés ou renommés. Les autres,
+ * que seul le code écrit, sont rejoués à chaque démarrage pour suivre la
+ * version déployée.
  */
 const SEEDS: ReadonlyArray<{
   readonly name: string;
   readonly seed: Seed;
-  readonly startup: boolean;
+  readonly once: boolean;
 }> = [
-  { name: 'corpus-type.seed.ts', seed: corpusType, startup: true },
-  { name: 'equipment.seed.ts', seed: equipment, startup: false },
-  { name: 'potential.seed.ts', seed: potential, startup: true },
-  { name: 'skills.seed.ts', seed: skills, startup: true },
+  { name: 'corpus-type.seed.ts', seed: corpusType, once: false },
+  { name: 'equipment.seed.ts', seed: equipment, once: true },
+  { name: 'potential.seed.ts', seed: potential, once: false },
+  { name: 'skills.seed.ts', seed: skills, once: false },
 ];
 
 const run = async (
@@ -32,8 +33,16 @@ const run = async (
   log: (line: string) => void,
 ) => {
   // Séquentiel : chaque seed attend la fin du précédent.
-  for (const { name, seed } of seeds) {
+  for (const { name, seed, once } of seeds) {
     await seed(prisma);
+    // Noté après coup : un passage interrompu sera repris au suivant.
+    if (once) {
+      await prisma.catalogSeed.upsert({
+        where: { name },
+        create: { name },
+        update: {},
+      });
+    }
     log(`✔ ${name}`);
   }
 };
@@ -49,16 +58,20 @@ export const seedCatalog = (
 ) => run(prisma, SEEDS, log);
 
 /**
- * Les seuls catalogues que possède le code (types de Corpus, potentiels,
- * compétences) : ce que l'image rejoue au démarrage, après les migrations.
- * Ne touche ni aux fiches ni au catalogue d'équipement du MJ.
+ * Ce que l'image fait au démarrage, après les migrations : rejoue les
+ * catalogues que possède le code (types de Corpus, potentiels, compétences)
+ * et remplit celui d'équipement s'il ne l'a jamais été. Ne touche pas aux
+ * fiches, ni ensuite au catalogue d'équipement du MJ.
  */
-export const seedCodeCatalog = (
+export const seedAtStartup = async (
   prisma: PrismaClient,
   log: (line: string) => void = console.log,
-) =>
-  run(
+) => {
+  const done = await prisma.catalogSeed.findMany();
+  const names = new Set(done.map((s) => s.name));
+  return run(
     prisma,
-    SEEDS.filter((s) => s.startup),
+    SEEDS.filter((s) => !s.once || !names.has(s.name)),
     log,
   );
+};

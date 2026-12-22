@@ -240,8 +240,10 @@ gestionnaire, la tester avant de lire ses champs (`if (!value) return;` avant
 - **Image** : construite par GitHub Actions, jamais sur le serveur ; au démarrage
   elle applique les migrations en attente (`DB_MIGRATE=1`), puis rejoue les
   catalogues que possède le code : types de Corpus, potentiels, compétences
-  (`DB_SEED=1`, des upserts, relançables). Le catalogue d'équipement n'en fait pas
-  partie : le MJ le modifie dans l'appli. Pour le remplir dans une base vide :
+  (`DB_SEED=1`, des upserts, relançables). Le catalogue d'équipement, que le MJ
+  modifie dans l'appli, n'est rempli qu'au premier démarrage (table
+  `catalog_seeds`) : un modèle retiré ne revient pas. Pour le compléter à la
+  main, modèles retirés compris :
   `docker exec <conteneur> node dist-server/seed.js`.
 - **Variables Coolify** : `DATABASE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`
   (client OAuth « prod »), `ONIRIA_ORIGIN=https://oniria.isilinbn.fr`.

@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { PrismaClient } from '@/generated/prisma/client';
 import { checkCatalog } from '../../prisma/seeds/skills/catalog';
 import { SKILL_CATALOG } from '../../prisma/seeds/skills.seed';
-import { seedCatalog, seedCodeCatalog } from '../../prisma/seeds';
+import { seedAtStartup, seedCatalog } from '../../prisma/seeds';
 import {
   EQUIPMENT_MODELS,
   PROPERTIES,
@@ -234,7 +234,7 @@ describe('catalogue du MJ', { timeout: 180_000 }, () => {
     });
     const before = await snapshot();
 
-    await seedCodeCatalog(prisma, () => {});
+    await seedAtStartup(prisma, () => {});
 
     expect(await snapshot()).toEqual(before);
     expect(
@@ -243,6 +243,28 @@ describe('catalogue du MJ', { timeout: 180_000 }, () => {
     expect(
       await prisma.equipmentModel.count({ where: { name: removed.name } }),
     ).toBe(0);
+  });
+
+  it('le premier démarrage remplit l’équipement, une seule fois', async () => {
+    // La prod d'avant : migrée, sans équipement ni trace d'un remplissage.
+    await prisma.catalogSeed.deleteMany();
+    await prisma.equipmentModel.deleteMany();
+    await prisma.property.deleteMany();
+    // Un modèle saisi à la main entre-temps ne bloque pas le remplissage.
+    await prisma.equipmentModel.create({
+      data: { kind: 'MELEE', category: 'Divers', name: 'Balai du MJ' },
+    });
+
+    await seedAtStartup(prisma, () => {});
+    expect(await prisma.equipmentModel.count()).toBe(
+      EQUIPMENT_MODELS().length + 1,
+    );
+    expect(await prisma.property.count()).toBe(PROPERTIES().length);
+
+    // Vidé par le MJ, le catalogue reste vide au démarrage suivant.
+    await prisma.equipmentModel.deleteMany();
+    await seedAtStartup(prisma, () => {});
+    expect(await prisma.equipmentModel.count()).toBe(0);
   });
 
   it('chaque modèle d’équipement passe la validation de l’API', () => {

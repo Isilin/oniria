@@ -334,6 +334,15 @@ model EquipmentModel {
   @@map("equipment_models")
 }
 
+// Catalogues déjà remplis une première fois (prisma/seeds) : le MJ les
+// modifie ensuite, et le démarrage n'y revient plus.
+model CatalogSeed {
+  name     String   @id
+  seededAt DateTime @default(now()) @map("seeded_at")
+
+  @@map("catalog_seeds")
+}
+
 // ---------------------------------------------------------------------------
 // Contenu des fiches
 // ---------------------------------------------------------------------------

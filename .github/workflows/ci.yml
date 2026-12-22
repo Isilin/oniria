@@ -111,14 +111,15 @@ jobs:
           # Le healthcheck de Coolify passe par wget, dans le conteneur.
           docker exec app-pg wget -q -O /dev/null http://127.0.0.1:3000/api/health
           docker logs app-pg 2>&1 | grep -q 'Migrations appliquées'
-          # Les catalogues du code sont remplis au démarrage, pas l'équipement.
+          # Les catalogues sont remplis au démarrage, équipement du MJ compris.
           docker logs app-pg 2>&1 | grep -q 'Catalogues à jour'
           test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) > 0 from "Skill"')" = t
-          test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) from equipment_models')" = 0
-          # Le seed complet (équipement du MJ compris), commande ponctuelle de l'image.
-          docker exec app-pg node dist-server/seed.js
           test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) > 0 from equipment_models')" = t
-          # Redémarré, il ne migre plus rien et rejoue les catalogues sans erreur.
+          # Le seed complet reste une commande ponctuelle de l'image.
+          docker exec app-pg node dist-server/seed.js
+          # Redémarré, il ne migre plus rien et rejoue les catalogues sans
+          # erreur ; l'équipement retiré par le MJ ne revient pas.
+          docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -v ON_ERROR_STOP=1 -c 'delete from equipment_models'
           docker restart app-pg
           for _ in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:3001/api/health && break
@@ -126,6 +127,7 @@ jobs:
           done
           docker logs app-pg 2>&1 | grep -q 'Base à jour'
           test "$(docker logs app-pg 2>&1 | grep -c 'Catalogues à jour')" = 2
+          test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) from equipment_models')" = 0
 
       - name: Container logs
         if: always()
