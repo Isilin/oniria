@@ -19,7 +19,8 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
     technique), avec le type, la condition et l'effet de chaque technique ;
     Sortilèges, Golems.
   - _Inventaire_ : armes de mêlée, armes de tir, armures, objets ; une ligne
-    peut être pré-remplie depuis le catalogue d'équipement du MJ.
+    peut être pré-remplie depuis le catalogue du MJ, comme un sortilège ou un
+    golem.
   - _Notes_ : éditeur Markdown.
 - **Droits** : chacun·e modifie ses fiches, consulte celles des autres en
   lecture seule ; les MJ (rôle `ADMIN`) modifient tout.
@@ -36,8 +37,9 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   compétence, équipement, points de caractéristique) peut être rayé au lieu
   d'être supprimé ; voir [Éléments rayés](#éléments-rayés).
 - **Whitelist** (MJ) : seules les adresses whitelistées peuvent se connecter.
-- **Catalogue** (MJ) : les modèles d'armes et d'armures que l'inventaire
-  propose, modifiables (page `/catalogue`).
+- **Catalogue** (MJ) : les modèles d'armes, d'armures, de sortilèges et de
+  golems que la fiche propose, modifiables (page `/catalogue`). Les listes de
+  sortilèges et de golems sont vides au départ : c'est au MJ de les remplir.
 - **Règles du conflit** : aide de jeu ouverte depuis la carte Combat
   (manœuvres, compétences martiales, tableau d'avantage).
 - **Export PDF** : une fiche complète (menu ⋯ de la fiche, pour qui

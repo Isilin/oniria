@@ -317,16 +317,18 @@ enum EquipmentKind {
   MELEE
   RANGE
   ARMOR
+  SPELL
+  GOLEM
 }
 
-// Catalogue d'équipement du MJ : un modèle pré-remplit une ligne de
-// l'inventaire, qui reste ensuite modifiable sur la fiche.
+// Catalogue du MJ (équipement, sortilèges, golems) : un modèle pré-remplit
+// une ligne de la fiche, qui y reste ensuite modifiable.
 model EquipmentModel {
   id         String        @id @default(cuid())
   kind       EquipmentKind
   category   String
   name       String
-  // Champs de la ligne d'inventaire (ceux de la collection du même type).
+  // Champs de la ligne de la fiche (ceux de la collection du même type).
   data       Json          @default("{}")
   properties Property[]
 

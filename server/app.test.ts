@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 
+import { itemFromModel } from '@/lib/sheet/equipment-models';
+
 import { fakeGoogle } from './testing/fake-google';
 import { startTestDatabase } from './testing/test-db';
 
@@ -829,6 +831,58 @@ describe('catalogue, propriétés, réglages', () => {
         })
       ).status,
     ).toBe(404);
+  });
+
+  it('catalogue : sortilèges et golems, jusqu’à la fiche', async () => {
+    const property = await prisma.property.create({ data: { name: 'Lourde' } });
+    const { id } = await (
+      await call('/api/sheets', {
+        as: JOUEUSE,
+        method: 'POST',
+        body: { name: 'Mage' },
+      })
+    ).json();
+    const cases = [
+      {
+        kind: 'SPELL',
+        collection: 'spells',
+        data: { incantation: 'Mots', targeting: 'Soi', effect: 'a\nb' },
+      },
+      {
+        kind: 'GOLEM',
+        collection: 'golems',
+        data: { artefact: 'Bague', symbiosis: 'Oui', heart: 'Pierre' },
+      },
+    ];
+    for (const { kind, collection, data } of cases) {
+      const created = await call('/api/equipment-models', {
+        as: MJ,
+        method: 'POST',
+        body: {
+          kind,
+          category: 'Divers',
+          name: 'Essai',
+          // Ni champ d'une autre liste, ni propriété d'équipement.
+          data: { ...data, damage: 5 },
+          properties: [property.id],
+        },
+      });
+      expect(created.status).toBe(200);
+      const model = await created.json();
+      expect(model).toMatchObject({ kind, data, properties: [] });
+      expect(model.data).toEqual(data);
+
+      const item = await call(`/api/sheets/${id}/${collection}`, {
+        as: JOUEUSE,
+        method: 'POST',
+        body: itemFromModel(model),
+      });
+      expect(item.status).toBe(200);
+      expect(await item.json()).toMatchObject({ name: 'Essai', ...data });
+      await prisma.equipmentModel.delete({ where: { id: model.id } });
+    }
+    await prisma.sheet.delete({ where: { id } });
+    await prisma.property.delete({ where: { id: property.id } });
   });
 
   it('réglages : fusionnés et relus', async () => {

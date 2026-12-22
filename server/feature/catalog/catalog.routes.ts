@@ -69,7 +69,7 @@ export const catalogRoutes = () =>
       }),
     )
 
-    /** Catalogue d'équipement : les MJ créent, modifient, retirent. */
+    /** Équipement, sortilèges, golems : les MJ créent, modifient, retirent. */
     .post('/equipment-models', (c) =>
       handle(c, async () => {
         await requireAdmin(c);
