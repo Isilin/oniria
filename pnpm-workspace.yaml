@@ -3,6 +3,10 @@ catalog:
   vite-plus: 1.10.0
 overrides:
   vite@*: 'catalog:'
+  # Prisma 7.10.1 fige des versions qui ont des failles connues. À retirer
+  # quand il les aura montées lui-même.
+  prisma>mysql2: ^3.25.0
+  '@prisma/config>effect': ^3.22.1
 # Paquets dont les scripts d'installation sont autorisés (moteurs Prisma, esbuild).
 allowBuilds:
   '@prisma/engines': true
