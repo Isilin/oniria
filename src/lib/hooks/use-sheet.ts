@@ -43,8 +43,12 @@ export const useSheets = () => {
     mutate,
   } = useSWR<SheetGetResult>('/api/sheets', fetcher);
 
-  const createSheet = async (name: string) => {
-    const sheet = await request<FullSheet>('POST', '/api/sheets', { name });
+  /** `hidden` : cachée aux joueurs (MJ seulement, ignoré sinon). */
+  const createSheet = async (name: string, hidden = false) => {
+    const sheet = await request<FullSheet>('POST', '/api/sheets', {
+      name,
+      hidden,
+    });
     await mutate();
     return sheet;
   };

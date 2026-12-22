@@ -76,7 +76,7 @@ const PAGES: ReadonlyArray<{
     // La liste des fiches arrive avec la page.
     load: async (session) => ({
       fallback: session
-        ? { '/api/sheets': await listSheets(session.user.id) }
+        ? { '/api/sheets': await listSheets(session.user) }
         : {},
     }),
   },
@@ -84,8 +84,8 @@ const PAGES: ReadonlyArray<{
     pattern: /^\/sheet\/([^/]+)$/,
     load: async (session, id = '') => {
       if (!session) return { redirect: '/' };
-      const sheet = await findSheet(id);
-      // Fiche supprimée ou adresse fausse : la page « introuvable » (404).
+      const sheet = await findSheet(id, session.user);
+      // Fiche supprimée, cachée, ou adresse fausse : la page « introuvable » (404).
       if (!sheet) return { notFound: true };
       return { fallback: { [`/api/sheets/${id}`]: sheet } };
     },
@@ -103,7 +103,7 @@ const PAGES: ReadonlyArray<{
       if (!session || !isAdmin(session)) return { redirect: '/' };
       const [team, sheets] = await Promise.all([
         findTeam(id),
-        listSheets(session.user.id),
+        listSheets(session.user),
       ]);
       if (!team) return { notFound: true };
       return {

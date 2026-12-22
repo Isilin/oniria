@@ -3,6 +3,7 @@ import type { Context } from 'hono';
 import prisma from '@/lib/db/prisma';
 import { contentDisposition } from '@/lib/helpers/download';
 import { HttpError } from '@/lib/server/errors';
+import { visibleTo } from '@/lib/server/visibility';
 import { ValidationError } from '@/lib/sheet/fields';
 import { Prisma } from '@/generated/prisma/client';
 
@@ -105,6 +106,12 @@ export const requireSheetEditor = async (c: Context, sheetId: string) => {
   ]);
   if (!sheet) throw new HttpError(404, 'Fiche introuvable.');
   if (sheet.userId !== user.id && user.role !== 'ADMIN') {
+    // Une fiche cachée ne révèle pas qu'elle existe.
+    const visible = await prisma.sheet.findFirst({
+      where: { id: sheetId, ...visibleTo(user) },
+      select: { id: true },
+    });
+    if (!visible) throw new HttpError(404, 'Fiche introuvable.');
     throw new HttpError(403, "Cette fiche ne t'appartient pas.");
   }
   return { user, sheet };

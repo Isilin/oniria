@@ -399,6 +399,146 @@ describe('fiches', () => {
     ).toBe(404);
   });
 
+  it('fiche cachée : introuvable pour les joueurs, sauf partage', async () => {
+    const create = async (as: string, body: object) =>
+      (await call('/api/sheets', { as, method: 'POST', body })).json();
+    const share = (body: object, as = MJ) =>
+      call(`/api/sheets/${id}/sharing`, { as, method: 'PUT', body });
+    const pdfStatus = async (as: string) =>
+      (await call(`/api/sheets/${id}/pdf`, { as })).status;
+    /** Ce que voit `as` : liste, fiche et page, toujours d'accord. */
+    const sees = async (as: string) => {
+      const list = await (await call('/api/sheets', { as })).json();
+      const seen = [
+        [...list.own, ...list.others].some((s) => s.id === id),
+        (await call(`/api/sheets/${id}`, { as })).status === 200,
+        (await call(`/sheet/${id}`, { as })).status === 200,
+      ];
+      expect(new Set(seen).size, seen.join()).toBe(1);
+      // Le PDF suit : refusé ici ; composé dans le test suivant (lent).
+      if (!seen[0]) expect(await pdfStatus(as)).toBe(404);
+      return seen[0];
+    };
+    const visibility = async (as: string) => {
+      const list = await (await call('/api/sheets', { as })).json();
+      return [...list.own, ...list.others].find((s) => s.id === id)?.visibility;
+    };
+
+    // Un joueur ne crée pas de fiche cachée, et ne cache pas la sienne.
+    const own = await create(JOUEUSE, { name: 'Ouverte', hidden: true });
+    expect(own.hidden).toBe(false);
+    await call(`/api/sheets/${own.id}`, {
+      as: JOUEUSE,
+      method: 'PATCH',
+      body: { hidden: true },
+    });
+    expect((await call(`/api/sheets/${own.id}`, { as: JOUEUR })).status).toBe(
+      200,
+    );
+
+    const { id, hidden } = await create(MJ, { name: 'Traître', hidden: true });
+    expect(hidden).toBe(true);
+    expect(await sees(MJ)).toBe(true);
+    expect(await sees(JOUEUSE)).toBe(false);
+    expect(await visibility(MJ)).toBe('hidden');
+
+    // Ni la modification ni le partage ne révèlent qu'elle existe.
+    const patch = await call(`/api/sheets/${id}`, {
+      as: JOUEUSE,
+      method: 'PATCH',
+      body: { name: 'Vue' },
+    });
+    expect(patch.status).toBe(404);
+    expect((await share({ hidden: false }, JOUEUSE)).status).toBe(403);
+    expect(
+      (await call(`/api/sheets/${id}/sharing`, { as: JOUEUSE })).status,
+    ).toBe(403);
+
+    // Un autre MJ la voit sans partage.
+    await prisma.user.create({
+      data: { id: 'autre-mj', name: 'Autre MJ', role: 'ADMIN' },
+    });
+    expect(await sees('autre-mj')).toBe(true);
+
+    // Par joueur : lecture seule.
+    const saved = await (
+      await share({ hidden: true, userIds: [JOUEUSE, 'parti'] })
+    ).json();
+    expect(saved).toMatchObject({
+      hidden: true,
+      userIds: [JOUEUSE],
+      teamIds: [],
+    });
+    expect(saved.users.map((u: { id: string }) => u.id)).not.toContain(MJ);
+    expect(await sees(JOUEUSE)).toBe(true);
+    expect(await sees(JOUEUR)).toBe(false);
+    expect(await visibility(MJ)).toBe('shared');
+    expect(await visibility(JOUEUSE)).toBeNull();
+    expect(
+      (await call(`/api/sheets/${id}`, { as: JOUEUSE, method: 'DELETE' }))
+        .status,
+    ).toBe(403);
+
+    // Par table : qui y a un personnage, tant qu'il y est.
+    const member = await create(JOUEUR, { name: 'Membre' });
+    const team = await prisma.team.create({
+      data: { name: 'Complices', members: { connect: { id: member.id } } },
+    });
+    await share({ hidden: true, teamIds: [team.id] });
+    expect(await sees(JOUEUR)).toBe(true);
+    expect(await sees(JOUEUSE)).toBe(false);
+    await call(`/api/teams/${team.id}/members/${member.id}`, {
+      as: MJ,
+      method: 'DELETE',
+    });
+    expect(await sees(JOUEUR)).toBe(false);
+
+    // À tous, puis cachée de nouveau : l'ancien partage est oublié.
+    await share({ hidden: false, userIds: [JOUEUSE] });
+    expect(await sees(JOUEUR)).toBe(true);
+    await share({ hidden: true });
+    expect(await sees(JOUEUSE)).toBe(false);
+
+    for (const body of [
+      {},
+      { hidden: 'oui' },
+      { hidden: true, userIds: 'x' },
+    ]) {
+      expect((await share(body)).status).toBe(400);
+    }
+    expect(
+      (
+        await call('/api/sheets/inconnue/sharing', {
+          as: MJ,
+          method: 'PUT',
+          body: { hidden: true },
+        })
+      ).status,
+    ).toBe(404);
+
+    // Les autres tests repartent des données d'origine.
+    await prisma.team.delete({ where: { id: team.id } });
+    await prisma.sheet.deleteMany({
+      where: { id: { in: [id, own.id, member.id] } },
+    });
+    await prisma.user.delete({ where: { id: 'autre-mj' } });
+  });
+
+  it('fiche cachée : le PDF s’exporte pour qui la voit', async () => {
+    const { id } = await prisma.sheet.create({
+      data: {
+        name: 'Partagée',
+        hidden: true,
+        user: { connect: { id: MJ } },
+        sharedUsers: { connect: { id: JOUEUSE } },
+      },
+    });
+    const pdf = await call(`/api/sheets/${id}/pdf`, { as: JOUEUSE });
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers.get('Content-Type')).toBe('application/pdf');
+    await prisma.sheet.delete({ where: { id } });
+  }, 30_000);
+
   it('compétences : prérequis en groupes, prérequis écrit réservé au MJ', async () => {
     const skill = (
       name: string,

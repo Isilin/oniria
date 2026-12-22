@@ -13,6 +13,7 @@ import {
   updateItem,
 } from '@/lib/server/collections';
 import { findSheet, listSheets } from '@/lib/server/queries';
+import { readSharing, writeSharing } from '@/lib/server/visibility';
 import {
   chargePoints,
   deleteGrant,
@@ -55,14 +56,14 @@ export const sheetsRoutes = () =>
     .get('/sheets', (c) =>
       handle(c, async () => {
         const user = await requireUser(c);
-        return listSheets(user.id);
+        return listSheets(user);
       }),
     )
 
     .post('/sheets', (c) =>
       handle(c, async () => {
         const user = await requireUser(c);
-        const { name } = await readJson(c);
+        const { name, hidden } = await readJson(c);
         return prisma.sheet.create({
           data: {
             user: { connect: { id: user.id } },
@@ -72,6 +73,8 @@ export const sheetsRoutes = () =>
             // schéma (« Type ») s'écrivait à l'encre bleue comme si le joueur
             // l'avait choisie. Les fiches existantes gardent la leur.
             aspect: null,
+            // Seul un·e MJ peut cacher une fiche, à sa création ou ensuite.
+            hidden: user.role === 'ADMIN' && hidden === true,
           },
         });
       }),
@@ -79,10 +82,26 @@ export const sheetsRoutes = () =>
 
     .get('/sheets/:id', (c) =>
       handle(c, async () => {
-        await requireUser(c);
-        const sheet = await findSheet(c.req.param('id'));
+        const user = await requireUser(c);
+        const sheet = await findSheet(c.req.param('id'), user);
         if (!sheet) throw new HttpError(404, 'Fiche introuvable.');
         return sheet;
+      }),
+    )
+
+    /** MJ : qui voit la fiche, et avec qui la partager. */
+    .get('/sheets/:id/sharing', (c) =>
+      handle(c, async () => {
+        await requireAdmin(c);
+        return readSharing(c.req.param('id'));
+      }),
+    )
+
+    /** MJ : cache la fiche, ou la montre à tous, à des joueurs, à des tables. */
+    .put('/sheets/:id/sharing', (c) =>
+      handle(c, async () => {
+        await requireAdmin(c);
+        return writeSharing(c.req.param('id'), await readJson(c));
       }),
     )
 
@@ -158,13 +177,13 @@ export const sheetsRoutes = () =>
     )
 
     /**
-     * La fiche complète en PDF. Comme sa lecture, l'export est ouvert à
-     * toute personne connectée : chacun·e voit toutes les fiches.
+     * La fiche complète en PDF. L'export est ouvert à qui peut la lire :
+     * tout le monde, sauf si elle est cachée.
      */
     .get('/sheets/:id/pdf', (c) =>
       handleFile(c, async () => {
-        await requireUser(c);
-        const sheet = await findSheet(c.req.param('id'));
+        const user = await requireUser(c);
+        const sheet = await findSheet(c.req.param('id'), user);
         if (!sheet) throw new HttpError(404, 'Fiche introuvable.');
         const body = await renderSheetPdf(sheet);
         return {

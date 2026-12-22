@@ -23,6 +23,12 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   - _Notes_ : éditeur Markdown.
 - **Droits** : chacun·e modifie ses fiches, consulte celles des autres en
   lecture seule ; les MJ (rôle `ADMIN`) modifient tout.
+- **Fiches cachées** (MJ) : une fiche créée par un MJ est cachée aux joueurs,
+  sauf s'il décoche la case. Le menu ⋯ de la fiche (« Partager la fiche… »)
+  la montre à tous, à certains joueurs, ou aux joueurs de certaines tables, et
+  la cache de nouveau. Pour qui ne la voit pas, elle est introuvable (liste,
+  adresse, PDF) : toute lecture passe par
+  [`visibility.ts`](src/lib/server/visibility.ts).
 - **Tables de jeu** (MJ) : ajout/retrait de personnages, vue d'ensemble
   (santé, équilibre, éclat, Maï, initiative, protection, encombrement, XP
   restante…) et distribution d'XP à plusieurs personnages.
@@ -34,8 +40,8 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   propose, modifiables (page `/catalogue`).
 - **Règles du conflit** : aide de jeu ouverte depuis la carte Combat
   (manœuvres, compétences martiales, tableau d'avantage).
-- **Export PDF** : une fiche complète (menu ⋯ de la fiche, pour tout le
-  monde), ou toutes les fiches d'une table avec sa vue d'ensemble (MJ).
+- **Export PDF** : une fiche complète (menu ⋯ de la fiche, pour qui
+  peut la lire), ou toutes les fiches d'une table avec sa vue d'ensemble (MJ).
   Composé côté serveur avec `@react-pdf/renderer` (`src/lib/pdf/`, routes
   `/api/sheets/[id]/pdf` et `/api/teams/[id]/pdf`).
 

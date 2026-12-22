@@ -14,29 +14,40 @@ import {
 } from '@/lib/db/sheet';
 import { xpSummary } from '@/lib/rules/xp';
 
+import { type Viewer, visibleTo } from './visibility';
+
 /*
  * Lectures partagées par l'API et par les pages : une page rendue côté
  * serveur arrive avec ses données, sans attendre un appel à l'API après
  * le chargement du JavaScript.
  */
 
-export const findSheet = (id: string) =>
-  prisma.sheet.findUnique({ where: { id }, include: SHEET_INCLUDE });
+/** La fiche, ou null si elle n'existe pas ou si `viewer` ne la voit pas. */
+export const findSheet = (id: string, viewer: Viewer) =>
+  prisma.sheet.findFirst({
+    where: { id, ...visibleTo(viewer) },
+    include: SHEET_INCLUDE,
+  });
 
 /**
- * Toutes les fiches, réparties entre les siennes et les autres, avec l'état
+ * Les fiches que `viewer` peut voir, réparties entre les siennes et les autres, avec l'état
  * de leur XP (« en création », « à valider »). Seules les fiches dont une
  * partie est débloquée (création, reset), peu nombreuses, sont lues en
  * entier pour le calculer, en même temps que la liste.
  */
-export const listSheets = async (userId: string): Promise<SheetGetResult> => {
+export const listSheets = async (viewer: Viewer): Promise<SheetGetResult> => {
+  const visible = visibleTo(viewer);
   const [sheets, unlocked] = await Promise.all([
     prisma.sheet.findMany({
-      include: SHEET_SUMMARY_INCLUDE,
+      where: visible,
+      include: {
+        ...SHEET_SUMMARY_INCLUDE,
+        _count: { select: { sharedUsers: true, sharedTeams: true } },
+      },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     }),
     prisma.sheet.findMany({
-      where: { NOT: { unlocked: { isEmpty: true } } },
+      where: { ...visible, NOT: { unlocked: { isEmpty: true } } },
       include: SHEET_INCLUDE,
     }),
   ]);
@@ -46,13 +57,18 @@ export const listSheets = async (userId: string): Promise<SheetGetResult> => {
       xpSummary(s).allocation.feasible ? 'ready' : 'creation',
     ]),
   );
-  const items: SheetListItem[] = sheets.map((s) => ({
-    ...s,
-    xpStatus: status.get(s.id) ?? null,
-  }));
+  const items: SheetListItem[] = sheets.map(({ _count, ...s }) => {
+    const told = viewer.role === 'ADMIN' || s.userId === viewer.id;
+    const shared = _count.sharedUsers + _count.sharedTeams > 0;
+    return {
+      ...s,
+      xpStatus: status.get(s.id) ?? null,
+      visibility: s.hidden && told ? (shared ? 'shared' : 'hidden') : null,
+    };
+  });
   return {
-    own: items.filter((s) => s.userId === userId),
-    others: items.filter((s) => s.userId !== userId),
+    own: items.filter((s) => s.userId === viewer.id),
+    others: items.filter((s) => s.userId !== viewer.id),
   };
 };
 

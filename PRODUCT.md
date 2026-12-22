@@ -10,13 +10,15 @@ web
 
 One private group playing Oniria, a French tabletop RPG.
 
-- **Players (joueur·euses).** Sessions run on Discord. Each player keeps the app open next to the call to check and update their own character sheet (fiche) as play goes on: Santé, Équilibre, Éclat, Maï, inventory and notes. They also spend the experience the MJ awards them. Players can read everyone else's sheets but can't edit them; a sheet that belongs to someone else says "lecture seule".
+- **Players (joueur·euses).** Sessions run on Discord. Each player keeps the app open next to the call to check and update their own character sheet (fiche) as play goes on: Santé, Équilibre, Éclat, Maï, inventory and notes. They also spend the experience the MJ awards them. Players can read everyone else's sheets, except those the MJ keeps hidden, but can't edit them; a sheet that belongs to someone else says "lecture seule".
 - **The MJ (game master)**, the app's `ADMIN` role. More than one account can hold it. The MJ can read and edit every sheet and has the final say on experience:
   - awards XP to a sheet or a whole table;
   - gifts purchases;
   - lowers or removes validated elements, refunding the XP;
   - strikes out elements (traits, aspects, potentials, skills, equipment, characteristic points): they stay on the sheet, crossed out and without effect, and the XP paid for them is lost; the MJ can restore them, offered or bought back;
   - grants resets.
+
+  The MJ can also hide a sheet (an NPC, usually) and share it with everyone, with chosen players, or with the players of chosen tables. A sheet the MJ creates starts hidden unless they untick the box. To a player who can't see it, a hidden sheet doesn't exist: it is absent from the list, and its address and PDF answer "not found".
 
   The MJ also manages the whitelist of allowed Google accounts and the Tables de jeu.
 
@@ -28,7 +30,7 @@ Oniria is the group's web companion for character sheets. It replaces paper shee
 
 - **Built-in formulas.** The game's formulas and costs are built in, so derived values and XP costs calculate themselves.
 - **Rules at hand.** The rules text sits next to the stat it describes.
-- **Live, shared sheets.** The whole table sees every sheet live.
+- **Live, shared sheets.** The whole table sees every sheet live, except the ones the MJ hides.
 - **Tracked experience.** XP is attributed, spent and recorded in an auditable history.
 - **Kept between sessions.** Notes, inventory and progress are saved from one session to the next.
 
@@ -95,7 +97,7 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
 
 **Permissions**
 
-- The owner and any `ADMIN` can edit a sheet; everyone else can only read it. The server filters which fields can be changed.
+- The owner and any `ADMIN` can edit a sheet; everyone else can only read it, or not see it at all when it is hidden. The server filters which fields can be changed.
 - The whole API requires a session. The whitelist and the tables are reserved for the MJ.
 
 **Constraints**
@@ -132,4 +134,4 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
 2. **The app does the maths.** Derived values and XP costs are never typed in by hand. If Oniria or the spreadsheet defines a formula, the app applies it, and tests hold it to the spreadsheet.
 3. **The rules belong to Noème.** Formulas and rules text come from the game as written. The app implements them and never paraphrases, rebalances or fills gaps on its own.
 4. **Experience is accountable.** Every XP movement is recorded and can be explained. Spending is final, and only the MJ can undo, always with a recorded refund or loss.
-5. **One table, shared trust.** Everyone sees every sheet, only the owner and the MJ edit, and the MJ has full control.
+5. **One table, shared trust.** Everyone sees every sheet the MJ has not hidden, only the owner and the MJ edit, and the MJ has full control.
