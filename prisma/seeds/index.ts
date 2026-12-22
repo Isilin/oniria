@@ -9,22 +9,12 @@ type Seed = (prisma: PrismaClient) => Promise<unknown>;
 /**
  * Catalogues de règles, dans l'ordre d'application (celui des noms de
  * fichiers). Imports statiques : le seed peut être empaqueté dans l'image.
- *
- * `once` : catalogue que le MJ modifie ensuite dans l'appli (page Catalogue).
- * Le démarrage de l'image (DB_SEED=1) ne le remplit qu'une fois : un second
- * passage recréerait les modèles que le MJ a retirés ou renommés. Les autres,
- * que seul le code écrit, sont rejoués à chaque démarrage pour suivre la
- * version déployée.
  */
-const SEEDS: ReadonlyArray<{
-  readonly name: string;
-  readonly seed: Seed;
-  readonly once: boolean;
-}> = [
-  { name: 'corpus-type.seed.ts', seed: corpusType, once: false },
-  { name: 'equipment.seed.ts', seed: equipment, once: true },
-  { name: 'potential.seed.ts', seed: potential, once: false },
-  { name: 'skills.seed.ts', seed: skills, once: false },
+const SEEDS: ReadonlyArray<{ readonly name: string; readonly seed: Seed }> = [
+  { name: 'corpus-type.seed.ts', seed: corpusType },
+  { name: 'equipment.seed.ts', seed: equipment },
+  { name: 'potential.seed.ts', seed: potential },
+  { name: 'skills.seed.ts', seed: skills },
 ];
 
 const run = async (
@@ -33,24 +23,23 @@ const run = async (
   log: (line: string) => void,
 ) => {
   // Séquentiel : chaque seed attend la fin du précédent.
-  for (const { name, seed, once } of seeds) {
+  for (const { name, seed } of seeds) {
     await seed(prisma);
     // Noté après coup : un passage interrompu sera repris au suivant.
-    if (once) {
-      await prisma.catalogSeed.upsert({
-        where: { name },
-        create: { name },
-        update: {},
-      });
-    }
+    await prisma.catalogSeed.upsert({
+      where: { name },
+      create: { name },
+      update: {},
+    });
     log(`✔ ${name}`);
   }
 };
 
 /**
- * Remplit les catalogues (types de Corpus, potentiels, compétences, équipement). Chaque
- * seed utilise des upsert : on peut le relancer sans créer de doublons ni
- * toucher aux fiches.
+ * Remplit tous les catalogues, déjà remplis ou non. Chaque seed utilise des
+ * upsert : pas de doublons, et les fiches ne sont pas touchées. Mais les
+ * compétences reprennent le texte et les prérequis du code, et ce que le MJ a
+ * supprimé revient : en production, seedAtStartup suffit.
  */
 export const seedCatalog = (
   prisma: PrismaClient,
@@ -58,10 +47,9 @@ export const seedCatalog = (
 ) => run(prisma, SEEDS, log);
 
 /**
- * Ce que l'image fait au démarrage, après les migrations : rejoue les
- * catalogues que possède le code (types de Corpus, potentiels, compétences)
- * et remplit celui d'équipement s'il ne l'a jamais été. Ne touche pas aux
- * fiches, ni ensuite au catalogue d'équipement du MJ.
+ * Ce que l'image fait au démarrage, après les migrations : remplit les
+ * catalogues qui ne l'ont jamais été. Ensuite, le MJ a le dernier mot (page
+ * Catalogue) : un second passage reviendrait sur ses changements.
  */
 export const seedAtStartup = async (
   prisma: PrismaClient,
@@ -71,7 +59,7 @@ export const seedAtStartup = async (
   const names = new Set(done.map((s) => s.name));
   return run(
     prisma,
-    SEEDS.filter((s) => !s.once || !names.has(s.name)),
+    SEEDS.filter((s) => !names.has(s.name)),
     log,
   );
 };

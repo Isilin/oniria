@@ -42,6 +42,21 @@ export const prerequisitesMet = (
   activeIds: ReadonlySet<string>,
 ) => missingGroups(requires, activeIds).length === 0;
 
+/**
+ * Les compétences qu'on peut acquérir en partant de rien, une par une. Celle
+ * qui n'y est pas a ses prérequis en boucle (elle se demande elle-même).
+ */
+export const attainableSkills = (skills: RequiringSkill[]): Set<string> => {
+  const attained = new Set<string>();
+  let left = skills;
+  for (;;) {
+    const next = left.filter((s) => prerequisitesMet(s.requires, attained));
+    if (!next.length) return attained;
+    for (const s of next) attained.add(s.id);
+    left = left.filter((s) => !attained.has(s.id));
+  }
+};
+
 /** Une compétence au prérequis narratif : le MJ seul l'ajoute. */
 export const gmOnly = (skill: { requirement?: string | null }) =>
   !!skill.requirement?.trim();

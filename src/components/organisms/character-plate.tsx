@@ -1,3 +1,4 @@
+import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { useSheetSharing } from '@/lib/hooks/use-sheet-sharing';
 import { URL_MAX } from '@/lib/sheet/fields';
@@ -77,6 +78,7 @@ const Fact = ({
  */
 const CharacterPlate = ({ id }: { id: string }) => {
   const { sheet, canEdit, isAdmin, update } = useSheet(id);
+  const { catalog } = useCatalog();
   const [imageOpen, setImageOpen] = useState(false);
   const [tintAnchor, setTintAnchor] = useState<HTMLElement | null>(null);
   if (!sheet) return null;
@@ -342,6 +344,7 @@ const CharacterPlate = ({ id }: { id: string }) => {
           <EditableField
             value={sheet.aspect}
             aria-label="l'Aspect"
+            suggestions={catalog?.aspects.map((a) => a.name)}
             editable={canEdit}
             onChange={(v) => update({ aspect: v })}
           />

@@ -209,8 +209,16 @@ model Team {
 }
 
 // ---------------------------------------------------------------------------
-// Catalogues de règles (remplis par prisma/seeds)
+// Catalogues de règles (remplis une fois par prisma/seeds, puis tenus par le MJ)
 // ---------------------------------------------------------------------------
+
+// Aspects proposés pour le champ « Aspect » de la fiche (texte libre).
+model Aspect {
+  id   String @id @default(cuid())
+  name String @unique
+
+  @@map("aspects")
+}
 
 // Origine, Adaptation, Stature, Apparence…
 model CorpusType {

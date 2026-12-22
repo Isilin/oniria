@@ -7,14 +7,14 @@ import {
   PREREQUISITE_STAT_OPTIONS,
 } from '@/lib/sheet/display';
 import {
-  EQUIPMENT_KINDS,
   type EquipmentKind,
   hasProperties,
   KIND_LABELS,
 } from '@/lib/sheet/equipment-models';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import PropertyPicker, { type Property } from '../molecules/property-picker';
 import SectionCard from '../molecules/section-card';
+import { freeName } from './catalog-table';
 import CollectionTable, { type Column } from './collection-table';
 
 /** Un modèle à plat : ses champs (`data`) au niveau du nom. */
@@ -148,18 +148,14 @@ const KindTable = ({ kind }: { kind: EquipmentKind }) => {
     );
   };
 
-  const add = () => {
-    const taken = new Set(models.map((m) => m.name));
-    let index = 1;
-    while (taken.has(`Nouveau modèle ${index}`)) index += 1;
+  const add = () =>
     run(() =>
       createModel({
         kind,
         category: models.at(-1)?.category ?? 'Divers',
-        name: `Nouveau modèle ${index}`,
+        name: freeName('Nouveau modèle', models),
       }),
     );
-  };
 
   const properties: Column<ModelRow> = {
     key: 'properties',
@@ -195,20 +191,20 @@ const KindTable = ({ kind }: { kind: EquipmentKind }) => {
 };
 
 /**
- * Catalogue du MJ : les modèles d'équipement, de sortilèges et de golems que
- * la fiche propose (« Ajouter depuis le catalogue »). Modifier un modèle ne touche pas les
+ * Modèles d'équipement, de sortilèges ou de golems que la fiche propose
+ * (« Ajouter depuis le catalogue »). Modifier un modèle ne touche pas les
  * fiches qui l'ont déjà ajouté.
  */
-const EquipmentCatalog = () => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+const EquipmentCatalog = ({ kinds }: { kinds: EquipmentKind[] }) => (
+  <>
     <Typography variant="body2" color="textSecondary">
       Les joueurs ajoutent ces modèles à leur fiche, puis les ajustent. Modifier
       un modèle ne change pas les fiches qui l’ont déjà.
     </Typography>
-    {EQUIPMENT_KINDS.map((kind) => (
+    {kinds.map((kind) => (
       <KindTable key={kind} kind={kind} />
     ))}
-  </Box>
+  </>
 );
 
 export default EquipmentCatalog;

@@ -37,9 +37,12 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   compétence, équipement, points de caractéristique) peut être rayé au lieu
   d'être supprimé ; voir [Éléments rayés](#éléments-rayés).
 - **Whitelist** (MJ) : seules les adresses whitelistées peuvent se connecter.
-- **Catalogue** (MJ) : les modèles d'armes, d'armures, de sortilèges et de
-  golems que la fiche propose, modifiables (page `/catalogue`). Les listes de
-  sortilèges et de golems sont vides au départ : c'est au MJ de les remplir.
+- **Catalogue** (MJ) : tout ce que la fiche propose, à ajouter, modifier ou
+  supprimer (page `/catalogue`) : compétences et leurs prérequis, types de
+  Corpus, potentiels de la Spyrée et leurs types, modèles d'armes, d'armures,
+  de sortilèges et de golems, propriétés d'équipement, aspects. Les listes de
+  sortilèges, de golems et d'aspects sont vides au départ : c'est au MJ de les
+  remplir. Ce qu'une fiche utilise encore ne se supprime pas.
 - **Règles du conflit** : aide de jeu ouverte depuis la carte Combat
   (manœuvres, compétences martiales, tableau d'avantage).
 - **Export PDF** : une fiche complète (menu ⋯ de la fiche, pour qui
@@ -240,13 +243,10 @@ gestionnaire, la tester avant de lire ses champs (`if (!value) return;` avant
   vers B2. L'ancienne adresse `oniria.isilin-team.vercel.app` redirige vers
   celle-ci (`redirects` dans `vercel.json`).
 - **Image** : construite par GitHub Actions, jamais sur le serveur ; au démarrage
-  elle applique les migrations en attente (`DB_MIGRATE=1`), puis rejoue les
-  catalogues que possède le code : types de Corpus, potentiels, compétences
-  (`DB_SEED=1`, des upserts, relançables). Le catalogue d'équipement, que le MJ
-  modifie dans l'appli, n'est rempli qu'au premier démarrage (table
-  `catalog_seeds`) : un modèle retiré ne revient pas. Pour le compléter à la
-  main, modèles retirés compris :
-  `docker exec <conteneur> node dist-server/seed.js`.
+  elle applique les migrations en attente (`DB_MIGRATE=1`), puis remplit
+  les catalogues qui ne l'ont jamais été (`DB_SEED=1`, table `catalog_seeds`).
+  Ensuite, seul le MJ les modifie : voir
+  [Catalogues de règles](#catalogues-de-règles).
 - **Variables Coolify** : `DATABASE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`
   (client OAuth « prod »), `ONIRIA_ORIGIN=https://oniria.isilinbn.fr`.
 - **Branches** : gitflow. Les PR visent `develop` et y sont fusionnées en squash ;
@@ -288,7 +288,7 @@ Variables d'environnement (à définir par environnement dans Vercel) :
 | `POSTGRES_PRISMA_URL`      | Connexion de l'application (pooler).                                                      |
 | `POSTGRES_URL_NON_POOLING` | Connexion directe, utilisée par les migrations.                                           |
 | `RUN_MIGRATIONS=true`      | Applique les migrations Prisma pendant le build (`prisma migrate deploy`).                |
-| `SEED_CATALOG=true`        | Remplit/complète les catalogues de règles (upsert, ne supprime rien).                     |
+| `SEED_CATALOG=true`        | Refait les catalogues de règles depuis le code, par-dessus les changements du MJ.         |
 | `ENABLE_TEST_LOGIN=true`   | Aperçu uniquement : boutons de connexion avec des comptes fictifs (ignoré en production). |
 
 ### Migrations
@@ -361,8 +361,8 @@ l'URL de retour de Google ; sinon celle de la requête), `DB_MIGRATE=1`
 
 ## Catalogues de règles
 
-Les catalogues viennent des documents du MJ et sont définis dans
-[`prisma/seeds`](prisma/seeds) :
+Les catalogues viennent des documents du MJ. Leur contenu de départ est défini
+dans [`prisma/seeds`](prisma/seeds) :
 
 - les types de Corpus et les potentiels de la Spyrée (catégorie › type ›
   potentiel) ;
@@ -373,20 +373,34 @@ Les catalogues viennent des documents du MJ et sont définis dans
   ([`prisma/seeds/equipment`](prisma/seeds/equipment), recopiés des tableaux
   « Générique »).
 
-Pour les créer ou les mettre à jour :
+**Le MJ a le dernier mot.** En production, chaque catalogue n'est rempli
+qu'une fois, au premier démarrage ; le MJ le modifie ensuite dans la page
+Catalogue. Corriger `prisma/seeds` ne change donc plus la production : la
+correction se fait dans la page Catalogue, ou par une migration SQL écrite
+exprès.
+
+En développement, pour remplir ou refaire les catalogues depuis le code :
 
 ```bash
 pnpm prisma:seed
-# en production (forge), dans le conteneur de l'application :
-node dist-server/seed.js
 ```
 
-Le seed ne crée pas de doublons et ne touche pas aux fiches. Les compétences
-sont **synchronisées** avec les données (description, type, condition, effet,
-prérequis) à chaque passage ; renommer ou déplacer une compétence passe par
-une migration SQL, pour que les fiches qui l'ont acquise suivent. Les modèles
-d'équipement ne sont que **créés** : le MJ les modifie ensuite dans la page
-Catalogue, et un nouveau passage ne revient pas dessus.
+Cette commande ne touche pas aux fiches, mais elle revient sur les changements
+du MJ : les compétences reprennent le texte, le type et les prérequis du code,
+et ce qu'il a supprimé ou renommé réapparaît. Elle existe aussi dans l'image
+(`node dist-server/seed.js`), à éviter en production.
+
+**Garde-fous de la page Catalogue** (`src/lib/server/rules-catalog.ts`) :
+
+- une compétence, un potentiel, un type de Corpus ou une propriété encore sur
+  une fiche ne se supprime pas ; un renommage, lui, suit sur les fiches ;
+- une compétence demandée par une autre ne se supprime pas ;
+- le type et le degré d'une compétence déjà acquise ne changent pas : ils
+  fixent l'XP payée ;
+- des prérequis en boucle sont refusés.
+
+Deux noms ont un effet dans le code : une compétence qui commence par
+« Œuvre », et la propriété « Hybride ».
 
 Les choix faits là où les documents du MJ se contredisent ou restent muets
 sont listés dans [`docs/questions-mj.md`](docs/questions-mj.md).

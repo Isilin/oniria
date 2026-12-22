@@ -84,8 +84,8 @@ jobs:
 
       # Postgres 18 préparé comme forge-pg : un rôle applicatif propriétaire de
       # sa base, sans superutilisateur. Le conteneur migre au démarrage et
-      # rejoue les catalogues du code (DB_MIGRATE=1 et DB_SEED=1 dans
-      # l'image, comme sur forge), puis sert.
+      # remplit les catalogues (DB_MIGRATE=1 et DB_SEED=1 dans l'image, comme
+      # sur forge), puis sert.
       - name: Smoke test with Postgres 18
         run: |
           docker network create ci
@@ -111,15 +111,16 @@ jobs:
           # Le healthcheck de Coolify passe par wget, dans le conteneur.
           docker exec app-pg wget -q -O /dev/null http://127.0.0.1:3000/api/health
           docker logs app-pg 2>&1 | grep -q 'Migrations appliquées'
-          # Les catalogues sont remplis au démarrage, équipement du MJ compris.
+          # Les catalogues sont remplis au premier démarrage.
           docker logs app-pg 2>&1 | grep -q 'Catalogues à jour'
           test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) > 0 from "Skill"')" = t
           test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) > 0 from equipment_models')" = t
           # Le seed complet reste une commande ponctuelle de l'image.
           docker exec app-pg node dist-server/seed.js
-          # Redémarré, il ne migre plus rien et rejoue les catalogues sans
-          # erreur ; l'équipement retiré par le MJ ne revient pas.
-          docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -v ON_ERROR_STOP=1 -c 'delete from equipment_models'
+          # Redémarré, il ne migre plus rien, et ce que le MJ a retiré ne
+          # revient pas.
+          docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -v ON_ERROR_STOP=1 \
+            -c 'delete from equipment_models' -c 'delete from "Skill"'
           docker restart app-pg
           for _ in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:3001/api/health && break
@@ -128,6 +129,7 @@ jobs:
           docker logs app-pg 2>&1 | grep -q 'Base à jour'
           test "$(docker logs app-pg 2>&1 | grep -c 'Catalogues à jour')" = 2
           test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) from equipment_models')" = 0
+          test "$(docker exec pg psql -h 127.0.0.1 -U postgres -d oniria -tAc 'select count(*) from "Skill"')" = 0
 
       - name: Container logs
         if: always()

@@ -6,9 +6,10 @@ spyrales et martiales, mécanismes du conflit, fiche digitale, « Générique »
 restent muets, l'application a fait un **choix provisoire**. Cette page les
 liste, avec l'endroit où les changer.
 
-Les catalogues sont dans [`prisma/seeds`](../prisma/seeds). Un renommage de
-compétence passe aussi par une migration, pour que les fiches suivent (voir le
-README, « Catalogues de règles »).
+Le contenu de départ des catalogues est dans
+[`prisma/seeds`](../prisma/seeds). En production, une réponse du MJ s'applique
+dans la page Catalogue, ou par une migration (voir le README, « Catalogues de
+règles »).
 
 ## Compétences
 

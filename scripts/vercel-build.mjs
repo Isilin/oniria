@@ -12,7 +12,8 @@
  *   plus ALLOW_PRODUCTION_BASELINE=true (à n'activer que pour le premier
  *   déploiement). Sinon le build s'arrête sans rien modifier et affiche
  *   l'écart.
- * - SEED_CATALOG=true : remplit/complète les catalogues de règles (upsert).
+ * - SEED_CATALOG=true : refait les catalogues de règles depuis le code,
+ *   par-dessus les changements du MJ.
  *
  * Avant, la commande de build du projet lançait `prisma db push` à chaque
  * déploiement, ce qui modifiait le schéma de la base de l'environnement,

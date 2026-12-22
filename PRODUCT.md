@@ -122,7 +122,7 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
 ## Evidence on Hand
 
 - **Rules:** `src/lib/rules/index.ts` holds the formulas and the stat and Faculté descriptions; `src/lib/rules/xp.ts` holds the XP rules. Both are tested against real sheets from the spreadsheet (`rules.test.ts`, `xp.test.ts`). Some Facultés still have only a formula and no description (Discrétion, for example).
-- **Catalogues:** `prisma/seeds/` holds the Corpus types, the Spyrée potentials (category › type › potential), and the general, spyral and martial skills with their descriptions and prerequisites. The MJ edits the equipment models and properties in the app, and writes the spell and golem models there (none are supplied).
+- **Catalogues:** `prisma/seeds/` holds the Corpus types, the Spyrée potentials (category › type › potential), and the general, spyral and martial skills with their descriptions and prerequisites. They fill the app once; from then on the MJ adds, edits and deletes all of it in the app, along with the equipment models and properties, and writes the spells, golems and suggested aspects there (none are supplied).
 - **Documentation:** the `README.md` is the reference for the rules and XP tables, the deployment and the migrations; `CHANGELOG.md` records the releases.
 - **Test data:** for previews, Lyse and Corwin (validated, with XP to spend), Le Colosse (an NPC still in creation) and "Table de test" (`prisma/seed-test.ts`, `src/lib/server/test-data.ts`).
 - **Assets:** placeholder avatar `public/default.png`, app icon `src/app/icon.png`.

@@ -16,9 +16,8 @@ import { makeLiveDeps } from './live';
  * Serveur Node du conteneur (forge) : l'API sous /api, le front construit
  * (dist/) et ses pages. DB_MIGRATE=1 applique les migrations en attente
  * avant de servir (image Docker) ; ailleurs, rien n'est migré ici. DB_SEED=1
- * rejoue ensuite les catalogues que possède le code (prisma/seeds), ceux de la
- * version déployée, et remplit une seule fois le catalogue d'équipement, que
- * le MJ modifie ensuite. Les fiches ne sont pas touchées.
+ * remplit ensuite les catalogues (prisma/seeds) qui ne l'ont jamais été ; le
+ * MJ les modifie après, et le démarrage n'y revient plus.
  */
 const PORT = Number(process.env.PORT ?? 3000);
 const STATIC_ROOT = process.env.STATIC_ROOT ?? './dist';

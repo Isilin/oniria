@@ -3,6 +3,7 @@ import {
   Catalog,
   EQUIPMENT_MODEL_INCLUDE,
   POTENTIAL_INCLUDE,
+  POTENTIAL_TYPE_INCLUDE,
   SHEET_INCLUDE,
   SHEET_SUMMARY_INCLUDE,
   SheetGetResult,
@@ -84,26 +85,46 @@ export const findTeam = (id: string) =>
 export const listWhitelist = () =>
   prisma.whitelist.findMany({ orderBy: { email: 'asc' } });
 
-/** Catalogues de règles : types de Corpus, potentiels, compétences, propriétés. */
+/** Tous les catalogues de règles, en une lecture. */
 export const loadCatalog = async (): Promise<Catalog> => {
-  const [corpusTypes, potentials, skills, properties, equipmentModels] =
-    await Promise.all([
-      prisma.corpusType.findMany({ orderBy: { name: 'asc' } }),
-      prisma.potential.findMany({
-        include: POTENTIAL_INCLUDE,
-        orderBy: [{ type: { category: { name: 'asc' } } }, { name: 'asc' }],
-      }),
-      prisma.skill.findMany({
-        include: SKILL_CATALOG_INCLUDE,
-        orderBy: [{ type: 'asc' }, { category: 'asc' }],
-      }),
-      prisma.property.findMany({ orderBy: { name: 'asc' } }),
-      prisma.equipmentModel.findMany({
-        include: EQUIPMENT_MODEL_INCLUDE,
-        orderBy: [{ kind: 'asc' }, { category: 'asc' }, { name: 'asc' }],
-      }),
-    ]);
-  return { corpusTypes, potentials, skills, properties, equipmentModels };
+  const [
+    corpusTypes,
+    potentialTypes,
+    potentials,
+    skills,
+    properties,
+    equipmentModels,
+    aspects,
+  ] = await Promise.all([
+    prisma.corpusType.findMany({ orderBy: { name: 'asc' } }),
+    prisma.potentialType.findMany({
+      include: POTENTIAL_TYPE_INCLUDE,
+      orderBy: [{ category: { name: 'asc' } }, { name: 'asc' }],
+    }),
+    prisma.potential.findMany({
+      include: POTENTIAL_INCLUDE,
+      orderBy: [{ type: { category: { name: 'asc' } } }, { name: 'asc' }],
+    }),
+    prisma.skill.findMany({
+      include: SKILL_CATALOG_INCLUDE,
+      orderBy: [{ type: 'asc' }, { category: 'asc' }],
+    }),
+    prisma.property.findMany({ orderBy: { name: 'asc' } }),
+    prisma.equipmentModel.findMany({
+      include: EQUIPMENT_MODEL_INCLUDE,
+      orderBy: [{ kind: 'asc' }, { category: 'asc' }, { name: 'asc' }],
+    }),
+    prisma.aspect.findMany({ orderBy: { name: 'asc' } }),
+  ]);
+  return {
+    corpusTypes,
+    potentialTypes,
+    potentials,
+    skills,
+    properties,
+    equipmentModels,
+    aspects,
+  };
 };
 
 /**

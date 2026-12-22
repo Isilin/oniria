@@ -22,6 +22,7 @@ const MIGRATION_NAMES = [
   '20261222000000_fiches_cachees',
   '20261222010000_catalogue_initial',
   '20261222020000_catalogue_sorts_golems',
+  '20261222030000_catalogue_aspects',
 ];
 
 const cleanups: Array<() => Promise<unknown>> = [];

@@ -833,6 +833,157 @@ describe('catalogue, propriétés, réglages', () => {
     ).toBe(404);
   });
 
+  it('catalogue de règles : le MJ écrit, sans casser les fiches', async () => {
+    const as = MJ;
+    const write = (method: string, path: string, body?: object, who = MJ) =>
+      call(`/api/${path}`, { as: who, method, ...(body ? { body } : {}) });
+    const made = async (path: string, body: object) => {
+      const response = await write('POST', path, body);
+      expect(response.status, path).toBe(200);
+      return response.json();
+    };
+    const status = async (...args: Parameters<typeof write>) =>
+      (await write(...args)).status;
+    const { id: sheetId } = await (
+      await write('POST', 'sheets', { name: 'Témoin' }, JOUEUSE)
+    ).json();
+    const own = (collection: string, body: object) =>
+      write('POST', `sheets/${sheetId}/${collection}`, body, JOUEUSE);
+
+    // Les joueurs n'écrivent nulle part.
+    for (const path of [
+      'skills',
+      'potentials',
+      'potential-types',
+      'corpus-types',
+      'aspects',
+    ]) {
+      expect(await status('POST', path, { name: 'X' }, JOUEUSE), path).toBe(
+        403,
+      );
+      expect(await status('PATCH', `${path}/x`, { name: 'X' }, JOUEUSE)).toBe(
+        403,
+      );
+      expect(await status('DELETE', `${path}/x`, undefined, JOUEUSE)).toBe(403);
+      expect(await status('POST', path, { name: ' ' }), path).toBe(400);
+      expect(await status('DELETE', `${path}/x`), path).toBe(404);
+    }
+
+    // Compétences : prérequis en groupes, doublon, boucle.
+    const skill = (name: string, more: object = {}) => ({
+      type: 'GENERAL',
+      degree: 'BASE',
+      category: 'Essais',
+      name,
+      ...more,
+    });
+    const base = await made('skills', skill('Une'));
+    const other = await made('skills', skill('Deux'));
+    const top = await made(
+      'skills',
+      skill('Trois', { degree: 'PRINCIPLE', requires: [[base.id, other.id]] }),
+    );
+    expect(top.requires).toHaveLength(2);
+    expect(await status('POST', 'skills', skill('Une'))).toBe(409);
+    expect(
+      await status('PATCH', `skills/${base.id}`, { requires: [[top.id]] }),
+    ).toBe(200); // Par « Deux », on y arrive encore.
+    expect(
+      await status('PATCH', `skills/${other.id}`, { requires: [[top.id]] }),
+    ).toBe(400);
+    expect(
+      await status('PATCH', `skills/${top.id}`, {
+        requires: [[base.id], [base.id]],
+      }),
+    ).toBe(400);
+    expect(
+      await status('PATCH', `skills/${top.id}`, { requires: [['parti']] }),
+    ).toBe(400);
+    await write('PATCH', `skills/${base.id}`, { requires: [] });
+    // Un refus ne laisse rien à moitié écrit.
+    const kept = await prisma.skillPrerequisite.count({
+      where: { skillId: top.id },
+    });
+    expect(kept).toBe(2);
+
+    // Sur une fiche : le nom change, pas le prix ; et elle y reste.
+    expect((await own('skills', { skillId: base.id })).status).toBe(200);
+    expect(
+      await status('PATCH', `skills/${base.id}`, {
+        name: 'Un',
+        degree: 'BASE',
+      }),
+    ).toBe(200);
+    const priced = await write('PATCH', `skills/${base.id}`, {
+      degree: 'MASTERY',
+    });
+    expect(priced.status).toBe(409);
+    expect((await priced.json()).error).toContain('Témoin');
+    expect(await status('DELETE', `skills/${base.id}`)).toBe(409);
+    // Demandée par une autre : la supprimer ouvrirait « Trois » à tous.
+    expect(await status('DELETE', `skills/${other.id}`)).toBe(409);
+    expect(await status('DELETE', `skills/${top.id}`)).toBe(200);
+    expect(await status('DELETE', `skills/${other.id}`)).toBe(200);
+
+    // Spyrée : la catégorie naît et disparaît avec ses types.
+    const type = await made('potential-types', {
+      name: 'Type essai',
+      category: 'Catégorie essai',
+    });
+    const potential = await made('potentials', {
+      name: 'Potentiel essai',
+      typeId: type.id,
+    });
+    expect(await status('POST', 'potentials', { name: 'Y', typeId: 'x' })).toBe(
+      400,
+    );
+    expect(await status('DELETE', `potential-types/${type.id}`)).toBe(409);
+    expect(
+      (await own('spyree', { potentialId: potential.id, level: 1 })).status,
+    ).toBe(200);
+    expect(await status('DELETE', `potentials/${potential.id}`)).toBe(409);
+
+    // Corpus et propriétés : même garde.
+    const corpus = await made('corpus-types', { name: 'Corpus essai' });
+    expect((await own('corpus', { typeId: corpus.id })).status).toBe(200);
+    expect(await status('DELETE', `corpus-types/${corpus.id}`)).toBe(409);
+    const property = await made('properties', { name: 'Essayée' });
+    expect(
+      (await own('armors', { name: 'Cotte', properties: [property.id] }))
+        .status,
+    ).toBe(200);
+    expect(await status('DELETE', `properties/${property.id}`)).toBe(409);
+    await made('properties', { name: 'Autre essai' }).then(async (p) => {
+      expect(
+        await status('PATCH', `properties/${p.id}`, { name: 'ESSAYÉE' }),
+      ).toBe(409);
+      expect(await status('DELETE', `properties/${p.id}`)).toBe(200);
+    });
+
+    // Aspects : de simples propositions.
+    const aspect = await made('aspects', { name: 'Errant' });
+    const catalog = await (await call('/api/catalog', { as })).json();
+    expect(catalog.aspects).toContainEqual(aspect);
+    expect(await status('DELETE', `aspects/${aspect.id}`)).toBe(200);
+
+    // La fiche partie, tout se supprime.
+    expect(await status('DELETE', `sheets/${sheetId}`)).toBe(200);
+    for (const path of [
+      `skills/${base.id}`,
+      `potentials/${potential.id}`,
+      `potential-types/${type.id}`,
+      `corpus-types/${corpus.id}`,
+      `properties/${property.id}`,
+    ]) {
+      expect(await status('DELETE', path), path).toBe(200);
+    }
+    expect(
+      await prisma.potentialCategory.count({
+        where: { name: 'Catégorie essai' },
+      }),
+    ).toBe(0);
+  });
+
   it('catalogue : sortilèges et golems, jusqu’à la fiche', async () => {
     const property = await prisma.property.create({ data: { name: 'Lourde' } });
     const { id } = await (

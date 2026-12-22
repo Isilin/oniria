@@ -1,7 +1,7 @@
 import BackButton from '@/components/atoms/back-button';
 import HeaderSlot from '@/components/atoms/header-slot';
 import SWRFallback from '@/components/atoms/swr-fallback';
-import EquipmentCatalog from '@/components/organisms/equipment-catalog';
+import RulesCatalog from '@/components/organisms/rules-catalog';
 import type { PageData } from '@/lib/page-data';
 import Typography from '@mui/material/Typography';
 import { Suspense } from 'react';
@@ -20,7 +20,7 @@ const Page = () => {
         <Typography variant="h3" sx={{ textAlign: 'center' }}>
           Catalogue
         </Typography>
-        <EquipmentCatalog />
+        <RulesCatalog />
       </SWRFallback>
     </Suspense>
   );
