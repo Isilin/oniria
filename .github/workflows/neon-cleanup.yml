@@ -2,9 +2,12 @@ name: 'Neon preview cleanup'
 
 # L'intégration Neon de Vercel donne à chaque aperçu sa propre branche de base
 # (preview/<branche git>) et ne la supprime jamais : une fois le projet plein,
-# tout nouvel aperçu échoue avec « Resource provisioning failed ». Ce workflow
-# supprime la branche Neon d'une branche Git dès sa suppression (GitHub le fait
-# après chaque fusion), et un passage hebdomadaire rattrape les oubliées.
+# tout nouvel aperçu échoue avec « Resource provisioning failed ». Dès qu'une
+# branche Git est supprimée (GitHub le fait après chaque fusion), ce workflow
+# supprime toutes les branches Neon restées sans branche Git, pas seulement la
+# sienne : GitHub ne garde qu'un passage en attente et annule les autres, donc
+# quand plusieurs branches partent d'un coup, le dernier passage fait le travail
+# de tous. Un passage hebdomadaire rattrape le reste.
 #
 # Il faut le secret NEON_API_KEY et la variable NEON_PROJECT_ID ; sans eux, le
 # job ne fait qu'avertir.
@@ -50,5 +53,5 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = delete ]; then
             bash scripts/neon-preview-cleanup.sh "$DELETED_BRANCH"
           else
-            bash scripts/neon-preview-cleanup.sh --sweep
+            bash scripts/neon-preview-cleanup.sh
           fi
