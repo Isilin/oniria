@@ -4,13 +4,14 @@
 # L'intégration ne les supprime jamais, et un projet plein fait échouer tout
 # nouvel aperçu (« Resource provisioning failed »).
 #
-#   neon-preview-cleanup.sh <branche git>  supprime preview/<branche git>
-#   neon-preview-cleanup.sh --sweep        supprime chaque branche preview/*
-#                                          dont la branche Git n'existe plus
+#   neon-preview-cleanup.sh [<branche git supprimée>]
 #
-# Environnement : NEON_API_KEY, NEON_PROJECT_ID et, pour --sweep,
-# GITHUB_REPOSITORY et un jeton pour `gh` (GH_TOKEN). DRY_RUN=1 : affiche
-# seulement ce qui serait supprimé.
+# Supprime chaque branche preview/* dont la branche Git n'existe plus. Celle
+# donnée en argument compte comme supprimée même si GitHub la liste encore, ce
+# qui peut arriver un instant après la suppression.
+#
+# Environnement : NEON_API_KEY, NEON_PROJECT_ID, GITHUB_REPOSITORY et un jeton
+# pour `gh` (GH_TOKEN). DRY_RUN=1 : affiche seulement ce qui serait supprimé.
 set -euo pipefail
 # Un appel API raté dans $(...) doit arrêter le script, pas valoir « aucune branche ».
 shopt -s inherit_errexit
@@ -25,12 +26,10 @@ neon() {
 }
 
 # « <id>\t<nom> » des branches d'aperçu, jamais la branche par défaut ni une protégée.
-# Avec un argument : seulement les branches dont le nom le contient.
 preview_branches() {
   local cursor='' previous='' page
   while :; do
     local args=(--get "$api/branches" --data-urlencode 'limit=100')
-    if [ -n "${1:-}" ]; then args+=(--data-urlencode "search=$1"); fi
     if [ -n "$cursor" ]; then args+=(--data-urlencode "cursor=$cursor"); fi
     page=$(neon "${args[@]}")
     jq -r '.branches[]
@@ -55,23 +54,28 @@ delete_branch() { # <id> <name>
   echo "deleted $2"
 }
 
-if [ "${1:-}" = '--sweep' ]; then
-  live=$(gh api --paginate "repos/${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}/branches" --jq '.[].name')
-  preview_branches | while IFS=$'\t' read -r id name; do
-    if grep -qxF -- "${name#preview/}" <<<"$live"; then
-      echo "kept $name"
-    else
-      delete_branch "$id" "$name"
-    fi
-  done
+deleted=${1:-}
+# Les aperçus d'abord, les branches Git ensuite : une branche poussée entre les
+# deux manque seulement à la liste des aperçus, sans passer pour supprimée.
+previews=$(preview_branches)
+if [ -z "$previews" ]; then
+  echo "no preview branch"
   exit 0
 fi
 
-target="preview/${1:?usage: neon-preview-cleanup.sh <git branch> | --sweep}"
-match=$(preview_branches "$target" | awk -F '\t' -v name="$target" '$2 == name')
-if [ -z "$match" ]; then
-  echo "no Neon branch named $target"
-  exit 0
+live=$(gh api --paginate "repos/${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set}/branches" --jq '.[].name')
+# Un dépôt a toujours une branche : une liste vide est une erreur, et ferait
+# sinon supprimer tous les aperçus.
+if [ -z "$live" ]; then
+  echo "GitHub listed no branch: nothing deleted." >&2
+  exit 1
 fi
-IFS=$'\t' read -r id name <<<"$match"
-delete_branch "$id" "$name"
+
+while IFS=$'\t' read -r id name; do
+  branch=${name#preview/}
+  if [ "$branch" != "$deleted" ] && grep -qxF -- "$branch" <<<"$live"; then
+    echo "kept $name"
+  else
+    delete_branch "$id" "$name"
+  fi
+done <<<"$previews"
