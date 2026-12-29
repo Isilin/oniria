@@ -230,13 +230,20 @@ export const sheetsRoutes = () =>
       }),
     )
 
-    /** Valide la création (ou ce que le MJ a débloqué) : l'XP est dépensée. */
+    /**
+     * Valide la création (ou ce que le MJ a débloqué) : l'XP est dépensée,
+     * selon la répartition choisie (`xp.splits`) ou, sans corps, celle
+     * proposée.
+     */
     .post('/sheets/:id/xp/validate', (c) =>
       handle(c, async () => {
         const id = c.req.param('id');
         const { user } = await requireSheetEditor(c, id);
+        const { splits } = (await c.req.text())
+          ? readXpPayload(await readJson(c))
+          : {};
         return prisma.$transaction(async (tx) => {
-          await validateSheet(tx, id, user);
+          await validateSheet(tx, id, user, splits);
           return readXpState(tx, id);
         });
       }),

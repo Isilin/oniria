@@ -20,11 +20,13 @@ import {
   offeredTo,
   peekRemoval,
   planPoints,
+  planValidation,
   PointsInput,
   POOLS,
   recordRemoval,
   SCOPE_BY_KEY,
   Scope,
+  ScopeSplits,
   sheetElements,
   sum,
   suggestSplit,
@@ -49,8 +51,11 @@ const isAdmin = (actor: Actor) => actor.role === 'ADMIN';
 export interface XpPayload {
   /** Répartition choisie ; sinon, la répartition proposée. */
   split?: Amounts;
-  /** Points des caractères : répartition choisie pour chaque partie. */
-  splits?: Partial<Record<Scope, Amounts>>;
+  /**
+   * Points des caractères, validation de la fiche : répartition choisie pour
+   * chaque partie.
+   */
+  splits?: ScopeSplits;
   /** MJ : l'élément est offert. */
   gift?: boolean;
   /** MJ, pour une baisse ou un retrait : rembourser (par défaut) ou non. */
@@ -459,10 +464,16 @@ const describeMissing = (missing: Partial<Record<Scope, number>>) =>
     .join(', ');
 
 /**
- * Valide les parties débloquées : leur coût est payé (répartition proposée)
- * et elles ne se modifient plus librement.
+ * Valide les parties débloquées : leur coût est payé (répartition choisie
+ * pour chaque partie, sinon celle proposée) et elles ne se modifient plus
+ * librement.
  */
-export const validateSheet = async (tx: Tx, sheetId: string, actor: Actor) => {
+export const validateSheet = async (
+  tx: Tx,
+  sheetId: string,
+  actor: Actor,
+  splits?: ScopeSplits,
+) => {
   await lockSheet(tx, sheetId);
   const sheet = await loadForXp(tx, sheetId);
   const summary = xpSummary(sheet);
@@ -475,6 +486,8 @@ export const validateSheet = async (tx: Tx, sheetId: string, actor: Actor) => {
       `XP insuffisante pour valider : il manque ${describeMissing(summary.missingByScope)}.`,
     );
   }
+  const plan = planValidation(summary, splits);
+  if (plan.error) throw new HttpError(400, plan.error);
 
   const batch = `validation:${randomUUID()}`;
   const data: Prisma.XpEntryCreateManyInput[] = summary.dues.map(
@@ -482,7 +495,7 @@ export const validateSheet = async (tx: Tx, sheetId: string, actor: Actor) => {
       sheetId,
       authorId: actor.id,
       kind: 'SPEND',
-      ...summary.allocation.splits[index],
+      ...plan.payments[index],
       target: due.target,
       scope: due.scope,
       label: due.label,

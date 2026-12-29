@@ -107,8 +107,9 @@ catégories ; une dépense peut en combiner plusieurs.
    attribue l'XP de création (raccourci « Création : 700 Vivre »), depuis la
    fiche ou pour toute une table. Le coût de la fiche est calculé en continu ;
    on peut dépasser, mais pas valider tant qu'il manque de l'XP.
-2. Le joueur ou le MJ **valide** : le coût est payé (répartition qui garde
-   Vivre pour la fin) et la fiche est figée.
+2. Le joueur ou le MJ **valide** : le coût est payé et la fiche est figée. La
+   fenêtre propose une répartition qui garde Vivre pour la fin, modifiable pour
+   chaque partie de la fiche que plusieurs catégories peuvent payer.
 3. Ensuite, chaque amélioration est un **achat** : une fenêtre propose une
    répartition entre les catégories autorisées, que le joueur peut changer.
    La dépense est définitive.
