@@ -11,6 +11,7 @@ import {
   itemChange,
   offeredTo,
   planPoints,
+  planValidation,
   SKILL_COSTS,
   skillChange,
   spyreeChange,
@@ -342,6 +343,76 @@ describe('fiche', () => {
     expect(summary.dues).toEqual([
       expect.objectContaining({ target: 'spyree:a', amount: 30 }),
     ]);
+  });
+});
+
+describe('répartition à la validation', () => {
+  const sheet = {
+    ...stats(0),
+    strength: 10,
+    agility: 10,
+    will: 10,
+    unlocked: ALL,
+  };
+  const summary = (amounts: Parameters<typeof entry>[1]) =>
+    xpSummary({ ...sheet, xpEntries: journal(entry('GAIN', amounts)) });
+
+  it('sans choix, paie exactement la répartition proposée', () => {
+    const xp = summary({ feel: 15, learn: 5, live: 50 });
+    const plan = planValidation(xp);
+    expect(plan.error).toBeNull();
+    expect(plan.payments).toEqual(xp.allocation.splits);
+    expect(plan.total).toEqual(xp.allocation.total);
+    expect(plan.splits).toEqual({
+      body: { feel: 15, learn: 0, live: 5 },
+      soul: { feel: 0, learn: 5, live: 5 },
+    });
+  });
+
+  it('partage la répartition choisie entre les éléments de la partie', () => {
+    const plan = planValidation(summary({ feel: 30, learn: 10, live: 20 }), {
+      body: { feel: 5, learn: 0, live: 15 },
+      soul: { feel: 0, learn: 10, live: 0 },
+    });
+    expect(plan.error).toBeNull();
+    expect(plan.total).toEqual({ feel: 5, learn: 10, live: 15 });
+    // Force, Agilité, Volonté.
+    expect(plan.payments).toEqual([
+      { feel: 5, learn: 0, live: 5 },
+      { feel: 0, learn: 0, live: 10 },
+      { feel: 0, learn: 10, live: 0 },
+    ]);
+  });
+
+  it('refuse une répartition incomplète, interdite ou trop chère', () => {
+    const xp = summary({ feel: 30, learn: 30, live: 25 });
+    const soul = { feel: 10, learn: 0, live: 0 };
+    expect(planValidation(xp, { soul }).error).toBe(
+      'Le Corps : La répartition (0) doit faire 20 XP.',
+    );
+    expect(
+      planValidation(xp, { body: { feel: 0, learn: 20, live: 0 }, soul }).error,
+    ).toMatch(/Apprendre ne peut pas payer/);
+    expect(
+      planValidation(xp, {
+        body: { feel: 0, learn: 0, live: 20 },
+        soul: { feel: 0, learn: 0, live: 10 },
+      }).error,
+    ).toBe("L'Âme : Pas assez d'XP Vivre (reste 5).");
+  });
+
+  it('ignore une partie qui ne doit rien', () => {
+    const plan = planValidation(summary({ live: 100 }), {
+      body: { feel: 0, learn: 0, live: 20 },
+      soul: { feel: 0, learn: 0, live: 10 },
+      corpus: { feel: 0, learn: 0, live: 40 },
+    });
+    expect(plan.error).toBeNull();
+    expect(plan.total).toEqual({ feel: 0, learn: 0, live: 30 });
+  });
+
+  it('un solde négatif ailleurs n’empêche pas de valider', () => {
+    expect(planValidation(summary({ feel: -5, live: 30 })).error).toBeNull();
   });
 });
 

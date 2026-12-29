@@ -11,6 +11,7 @@ import {
   PointsPlan,
   Scope,
   SCOPE_BY_KEY,
+  ScopeSplits,
   skillChange,
   spyreeChange,
   suggestRefund,
@@ -823,8 +824,12 @@ export const useSheet = (id: string) => {
       learn: number;
       live: number;
     }) => xpAction('', grant, 'XP attribuée.'),
-    /** Valide la création ou ce que le MJ a débloqué. */
-    validate: () => xpAction('/validate', undefined, 'Fiche validée.'),
+    /**
+     * Valide la création ou ce que le MJ a débloqué, avec la répartition
+     * choisie pour chaque partie (sinon, celle proposée).
+     */
+    validate: (splits?: ScopeSplits) =>
+      xpAction('/validate', { xp: { splits } }, 'Fiche validée.'),
     /** MJ : reset complet ou d'une partie de la fiche. */
     reset: (scopes: Scope[]) =>
       xpAction('/reset', { scopes }, 'Reset accordé.'),

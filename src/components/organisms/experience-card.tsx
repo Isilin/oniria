@@ -17,19 +17,18 @@ import {
   Button,
   Chip,
   Collapse,
-  DialogContentText,
   Typography,
 } from '@mui/material';
 import Grid from '@mui/material/Grid';
 import { EASE, MEDIA } from '@/theme/theme';
 import { useState } from 'react';
-import ActionDialog from '../molecules/_shared/action-dialog';
 import CreationSteps from '../molecules/creation-steps';
 import XpBar, { XpBarLegend, XpBarPart } from '../molecules/xp-bar';
 import { formatAmounts, xpStatusLabel } from '@/lib/sheet/display';
 import XpGrantDialog from './xp-grant-dialog';
 import XpJournal from './xp-journal';
 import XpResetDialog from './xp-reset-dialog';
+import XpValidateDialog from './xp-validate-dialog';
 
 const scopeList = (scopes: Scope[]) =>
   scopes.map((s) => SCOPE_BY_KEY[s].label).join(', ');
@@ -360,24 +359,12 @@ const ExperienceCard = ({ id }: { id: string }) => {
         </Collapse>
       </Box>
 
-      <ActionDialog
+      <XpValidateDialog
         open={confirmValidate}
         onClose={() => setConfirmValidate(false)}
-        title="Valider la fiche ?"
-        confirmLabel="Valider"
-        onConfirm={async () => {
-          if (await validate()) setConfirmValidate(false);
-        }}
-      >
-        <DialogContentText>
-          {due > 0
-            ? `${due} XP seront dépensés (${formatAmounts(xp.allocation.total)}).`
-            : 'Aucune XP à dépenser.'}{' '}
-          Ensuite, {scopeList(xp.unlocked)} ne se modifiera plus librement :
-          chaque amélioration sera un achat, et seul le MJ pourra baisser ou
-          retirer ce qui a été acquis.
-        </DialogContentText>
-      </ActionDialog>
+        xp={xp}
+        onSubmit={validate}
+      />
       {isAdmin && (
         <>
           <XpGrantDialog

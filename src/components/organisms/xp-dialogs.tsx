@@ -125,12 +125,15 @@ export const AmountsFields = ({
   onChange,
   allowed,
   balance,
+  balanceLabel = 'reste',
   allowNegative = false,
 }: {
   value: Amounts;
   onChange: (value: Amounts) => void;
   allowed?: string[];
   balance?: Amounts;
+  /** Ce que dit `balance` : l'XP qui reste, ou le « max » du champ. */
+  balanceLabel?: string;
   allowNegative?: boolean;
 }) => (
   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
@@ -152,7 +155,9 @@ export const AmountsFields = ({
             });
           }}
           helperText={
-            balance && !disabled ? `reste ${balance[pool.key]}` : undefined
+            balance && !disabled
+              ? `${balanceLabel} ${balance[pool.key]}`
+              : undefined
           }
           sx={{ width: 120 }}
           slotProps={{

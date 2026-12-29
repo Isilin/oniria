@@ -400,7 +400,8 @@ export const checkSplit = (
     if (value > 0 && !info.pools.includes(pool.key)) {
       return `L'XP ${pool.label} ne peut pas payer ${info.label.toLowerCase()}.`;
     }
-    if (value > balance[pool.key]) {
+    // Un solde négatif (XP retirée par le MJ) n'empêche pas de n'y rien prendre.
+    if (value > Math.max(0, balance[pool.key])) {
       return `Pas assez d'XP ${pool.label} (reste ${Math.max(0, balance[pool.key])}).`;
     }
   }
@@ -408,6 +409,45 @@ export const checkSplit = (
     return `La répartition (${sum(split)}) doit faire ${amount} XP.`;
   }
   return null;
+};
+
+/** Répartition choisie ou proposée pour chaque partie de la fiche. */
+export type ScopeSplits = Partial<Record<Scope, Amounts>>;
+
+/**
+ * Vérifie ensemble les répartitions choisies (un dû par partie) : elles
+ * puisent toutes dans la même XP restante. Renvoie le premier problème.
+ */
+const checkSplits = (
+  dues: Due[],
+  splits: ScopeSplits,
+  balance: Amounts,
+): string | null => {
+  let remaining = balance;
+  for (const due of dues) {
+    const split = splits[due.scope] ?? zero();
+    const problem = checkSplit(split, due.amount, due.scope, remaining);
+    if (problem) return `${due.label} : ${problem}`;
+    remaining = sub(remaining, split);
+  }
+  return null;
+};
+
+/**
+ * Partage la répartition de chaque partie entre ses éléments, dans l'ordre,
+ * Vivre en dernier.
+ */
+const shareSplits = (
+  items: { scope: Scope; amount: number }[],
+  splits: ScopeSplits,
+): Amounts[] => {
+  const left: ScopeSplits = { ...splits };
+  return items.map(({ scope, amount }) => {
+    const pot = left[scope] ?? zero();
+    const { split } = suggestSplit(amount, scope, pot);
+    left[scope] = sub(pot, split);
+    return split;
+  });
 };
 
 /** Les périmètres les plus contraints passent en premier. */
@@ -644,6 +684,55 @@ export const creationStep = (summary: XpSummary): 1 | 2 | 3 | null => {
   return sum(summary.gained) === 0 ? 1 : 2;
 };
 
+export interface ValidationPlan {
+  /** Ce qu'il faut payer, par partie débloquée. */
+  dues: Due[];
+  /** Répartition de chaque partie (choisie ou proposée). */
+  splits: ScopeSplits;
+  /** Paiement de chaque élément, dans l'ordre de `summary.dues`. */
+  payments: Amounts[];
+  /** Total payé par catégorie. */
+  total: Amounts;
+  /** Ce qui empêche de valider avec cette répartition, ou null. */
+  error: string | null;
+}
+
+/**
+ * Ce que paie la validation des parties débloquées : la répartition choisie
+ * pour chaque partie ou, sans choix, celle proposée (Vivre pour la fin).
+ */
+export const planValidation = (
+  summary: Pick<XpSummary, 'dues' | 'allocation' | 'left'>,
+  chosen?: ScopeSplits,
+): ValidationPlan => {
+  const proposed: ScopeSplits = {};
+  const amounts: Partial<Record<Scope, number>> = {};
+  summary.dues.forEach(({ scope, amount }, index) => {
+    amounts[scope] = (amounts[scope] ?? 0) + amount;
+    proposed[scope] = add(
+      proposed[scope] ?? zero(),
+      summary.allocation.splits[index],
+    );
+  });
+  const dues: Due[] = SCOPES.filter((s) => amounts[s.key]).map((s) => ({
+    target: s.key,
+    scope: s.key,
+    label: s.label,
+    amount: amounts[s.key],
+  }));
+  // Seules les parties à payer comptent, dans le choix comme au total.
+  const splits: ScopeSplits = Object.fromEntries(
+    dues.map(({ scope }) => [scope, (chosen ?? proposed)[scope] ?? zero()]),
+  );
+  return {
+    dues,
+    splits,
+    payments: shareSplits(summary.dues, splits),
+    total: Object.values(splits).reduce(add, zero()),
+    error: checkSplits(dues, splits, summary.left),
+  };
+};
+
 /* -------------------------------------------------------------------------- */
 /*                               Changements                                  */
 /* -------------------------------------------------------------------------- */
@@ -792,7 +881,7 @@ export interface PointsInput {
 /** Choix de l'utilisateur·ice au moment de valider des points. */
 export interface PointsOptions {
   /** Répartition choisie pour chaque partie ; sinon, celle proposée. */
-  splits?: Partial<Record<Scope, Amounts>>;
+  splits?: ScopeSplits;
   /** MJ : les achats sont offerts. */
   gift?: boolean;
   /** MJ : les baisses sont remboursées (par défaut) ou l'XP est perdue. */
@@ -821,7 +910,7 @@ export interface PointsPlan {
   /** XP disponible pour les achats : restante, plus ce qui est remboursé. */
   balance: Amounts;
   /** Répartition de chaque partie (choisie ou proposée). */
-  splits: Partial<Record<Scope, Amounts>>;
+  splits: ScopeSplits;
   /** Répartition de chaque hausse, caractère par caractère. */
   purchases: { line: PointsLine; split: Amounts }[];
   /** XP à dépenser maintenant. */
@@ -899,22 +988,16 @@ export const planPoints = (
   });
   const missing = allocation.missing.reduce((total, m) => total + m, 0);
 
-  const splits: Partial<Record<Scope, Amounts>> = {};
+  const splits: ScopeSplits = {};
   let error: string | null = null;
   if (!gift) {
-    const remaining = { ...balance };
     dues.forEach((due, index) => {
-      const split = chosen
+      splits[due.scope] = chosen
         ? (chosen[due.scope] ?? zero())
         : allocation.splits[index];
-      splits[due.scope] = split;
-      const problem = chosen
-        ? checkSplit(split, due.amount, due.scope, remaining)
-        : null;
-      if (problem && !error) error = `${due.label} : ${problem}`;
-      for (const pool of POOLS) remaining[pool.key] -= split[pool.key];
     });
-    if (!chosen && missing > 0) {
+    if (chosen) error = checkSplits(dues, splits, balance);
+    else if (missing > 0) {
       error = `XP insuffisante : il manque ${missing} XP (${Object.entries(
         missingByScope,
       )
@@ -924,16 +1007,14 @@ export const planPoints = (
   }
 
   // Chaque caractère prend sa part de la répartition de sa partie.
-  const left = Object.fromEntries(
-    Object.entries(splits).map(([s, split]) => [s, { ...split }]),
-  ) as Partial<Record<Scope, Amounts>>;
-  const purchases = bought.map((line) => {
-    if (gift) return { line, split: zero() };
-    const pot = left[line.scope] ?? zero();
-    const { split } = suggestSplit(line.delta, line.scope, pot);
-    for (const pool of POOLS) pot[pool.key] -= split[pool.key];
-    return { line, split };
-  });
+  const shares = shareSplits(
+    bought.map((l) => ({ scope: l.scope, amount: l.delta })),
+    splits,
+  );
+  const purchases = bought.map((line, index) => ({
+    line,
+    split: shares[index],
+  }));
 
   return {
     lines,
