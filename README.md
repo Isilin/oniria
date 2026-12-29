@@ -279,6 +279,11 @@ Chaque branche a un aperçu Vercel, sur sa base Neon. La commande de build est d
 ([`scripts/vercel-build.mjs`](scripts/vercel-build.mjs)). Par défaut, **un
 build ne modifie jamais la base de données**.
 
+À la suppression d'une branche, `neon-cleanup.yml` supprime sa base (secret
+`NEON_API_KEY`, variable `NEON_PROJECT_ID`) et `preview-cleanup.yml` ses
+aperçus (secret `VERCEL_TOKEN`, variables `VERCEL_PROJECT_ID` et
+`VERCEL_TEAM_ID`). D'une branche vivante, seul le dernier aperçu est gardé.
+
 Les fonctions tournent à Francfort (`"regions": ["fra1"]` dans
 `vercel.json`), dans la même région que la base Neon (`eu-central-1`) :
 chaque requête SQL est un aller-retour entre les deux, ils doivent rester
