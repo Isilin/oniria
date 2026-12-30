@@ -43,20 +43,6 @@ import LoadError from '../atoms/load-error';
 import DeleteConfirmation from '../molecules/_shared/delete-confirmation';
 import XpGrantDialog from './xp-grant-dialog';
 
-/** Une Existence : la valeur, et son seuil en légende dessous. */
-const gauge = (current: number | null, max: number, threshold: number) => (
-  <>
-    {current ?? max}/{max}
-    <Typography
-      variant="caption"
-      color="textSecondary"
-      sx={{ display: 'block', whiteSpace: 'nowrap' }}
-    >
-      seuil {threshold}
-    </Typography>
-  </>
-);
-
 const MemberRow = ({
   sheet,
   teamId,
@@ -89,13 +75,13 @@ const MemberRow = ({
         </Typography>
       </TableCell>
       <TableCell>
-        {gauge(sheet.current_health, c.health, c.healthThreshold)}
+        {sheet.current_health ?? c.health}/{c.health}
       </TableCell>
       <TableCell>
-        {gauge(sheet.current_stability, c.stability, c.stabilityThreshold)}
+        {sheet.current_stability ?? c.stability}/{c.stability}
       </TableCell>
       <TableCell>
-        {gauge(sheet.current_radiance, c.radiance, c.radianceThreshold)}
+        {sheet.current_radiance ?? c.radiance}/{c.radiance}
       </TableCell>
       <TableCell>
         {sheet.current_mai ?? c.mai}/{c.mai}
