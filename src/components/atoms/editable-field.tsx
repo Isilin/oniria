@@ -2,7 +2,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import { STRING_MAX, TEXT_MAX } from '@/lib/sheet/fields';
 import { MEDIA, MOTION } from '@/theme/theme';
 import { TextField, Typography, TypographyProps } from '@mui/material';
-import { KeyboardEvent, useId, useState } from 'react';
+import { KeyboardEvent, ReactNode, useId, useState } from 'react';
 import Written from './written';
 
 export type EditableValue = string | number | null | undefined;
@@ -12,6 +12,11 @@ interface Props {
   onChange?: (value: string) => void;
   type?: 'text' | 'number' | 'multiline';
   placeholder?: string;
+  /**
+   * Signe à toucher à la place d'une case vide modifiable (ex. un « + »
+   * entouré) : il se suffit, sans crayon ni souligné.
+   */
+  emptyMark?: ReactNode;
   /** Si faux, la valeur est affichée en lecture seule. */
   editable?: boolean;
   /** Affichage (ex. chiffres romains) quand le champ n'est pas en édition. */
@@ -38,6 +43,7 @@ const EditableField = ({
   onChange,
   type = 'text',
   placeholder = '-',
+  emptyMark,
   editable = true,
   display,
   minWidth,
@@ -104,6 +110,7 @@ const EditableField = ({
     // Au repos, une valeur modifiable se lit comme du texte : le crayon et le
     // souligné n'apparaissent qu'au survol ou au focus. Tab passe d'une
     // valeur à l'autre ; Entrée ou Espace ouvre l'édition.
+    const mark = asString ? undefined : emptyMark;
     return (
       <Typography
         variant={variant}
@@ -121,7 +128,7 @@ const EditableField = ({
         sx={{
           color: ink,
           cursor: 'pointer',
-          borderBottom: '1px dashed transparent',
+          borderBottom: mark ? undefined : '1px dashed transparent',
           whiteSpace: type === 'multiline' ? 'pre-line' : undefined,
           overflowWrap: 'break-word',
           maxWidth: '100%',
@@ -134,7 +141,7 @@ const EditableField = ({
           // Au toucher, pas de crayon : un pointillé discret signale la valeur modifiable.
           '@media (hover: none)': {
             '& .edit-mark': { display: 'none' },
-            borderBottom: '1px dotted',
+            borderBottom: mark ? undefined : '1px dotted',
             borderBottomColor:
               'color-mix(in srgb, var(--mui-palette-text-secondary) 40%, transparent)',
           },
@@ -154,12 +161,14 @@ const EditableField = ({
           },
         }}
       >
-        <Written value={shown}>{shown}</Written>
-        <EditIcon
-          className="edit-mark"
-          aria-hidden
-          sx={{ fontSize: 11, verticalAlign: 'top', ml: 0.25 }}
-        />
+        <Written value={shown}>{mark ?? shown}</Written>
+        {!mark && (
+          <EditIcon
+            className="edit-mark"
+            aria-hidden
+            sx={{ fontSize: 11, verticalAlign: 'top', ml: 0.25 }}
+          />
+        )}
       </Typography>
     );
   }
