@@ -446,7 +446,7 @@ Every dialog that ends in a choice is an `ActionDialog`: the stamped title, its 
 ### Inputs / Fields
 - **Handwritten fields.** An editable value reads as handwriting on a printed field line. On hover or focus, a dashed underline and a small pencil appear. On touch there is no pencil, only a dotted underline. Enter or a click opens a standard text field in the same hand, at the same place. Escape cancels; blur commits.
 - **Inputs everywhere** (dialogs, whitelist, selects) are handwritten in blue ink, with a printing-ink underline (55% at rest, full on hover). Outlined inputs use a 45% printing-ink border.
-- **Limits.** A field stops at what the server keeps: 200 characters for a short field (name, Aspect, label), 100 000 for a text (notes, descriptions), 2048 for the portrait's address, 254 for an email. Short fields lose their surrounding spaces; a sheet name made of spaces becomes "Sans nom", and a table cannot be renamed to nothing.
+- **Limits.** A field stops at what the server keeps: 200 characters for a short field (name, Aspect, label), 100 000 for a text (notes, descriptions), 2048 for the portrait's address, 254 for an email, 40 for a player's nickname. Short fields lose their surrounding spaces; a sheet name made of spaces becomes "Sans nom", and a table cannot be renamed to nothing.
 
 ### Navigation
 - **Title band:** sits inside the frame at the top of the sheet, with back on the left and display settings and ⋯ on the right. In the centre, between two fleurons: the stamped page title (from md), the moon-phase frieze (from lg) and ONIRIA. On home, only the frieze shows, since ONIRIA is already the display title.

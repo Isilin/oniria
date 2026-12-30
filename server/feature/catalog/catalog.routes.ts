@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import prisma from '@/lib/db/prisma';
 import { EQUIPMENT_MODEL_INCLUDE } from '@/lib/db/sheet';
 import { readEquipmentModel } from '@/lib/sheet/equipment-models';
+import { readNickname } from '@/lib/nickname';
 import { parsePreferences } from '@/lib/preferences';
 import { loadCatalog } from '@/lib/server/queries';
 import { readName, TEXT_MAX } from '@/lib/sheet/fields';
@@ -128,6 +129,23 @@ export const catalogRoutes = () =>
         });
         if (!count) throw new HttpError(404, 'Modèle introuvable.');
         return { ok: true };
+      }),
+    )
+
+    /**
+     * Pseudo de la personne connectée, à la place du nom de son compte
+     * Google. La connexion n'écrit `name` qu'à la création du compte : il
+     * n'est jamais écrasé ensuite.
+     */
+    .patch('/me', (c) =>
+      handle(c, async () => {
+        const user = await requireUser(c);
+        const name = readNickname((await readJson(c)).name);
+        return prisma.user.update({
+          where: { id: user.id },
+          data: { name },
+          select: { name: true },
+        });
       }),
     )
 

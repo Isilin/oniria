@@ -36,6 +36,9 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
 - **Éléments rayés** (MJ) : un élément de la fiche (trait, aspect, potentiel,
   compétence, équipement, points de caractéristique) peut être rayé au lieu
   d'être supprimé ; voir [Éléments rayés](#éléments-rayés).
+- **Pseudo** : le nom du compte Google sert au départ ; chacun peut le remplacer
+  sur la page d'accueil (40 caractères au plus). C'est lui qu'on voit sur les
+  fiches, les tables, le journal d'XP et les PDF.
 - **Whitelist** (MJ) : seules les adresses whitelistées peuvent se connecter.
 - **Catalogue** (MJ) : tout ce que la fiche propose, à ajouter, modifier ou
   supprimer (page `/catalogue`) : compétences et leurs prérequis, types de

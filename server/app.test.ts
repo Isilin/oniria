@@ -226,8 +226,20 @@ describe('connexion Google', () => {
       token_type: 'bearer',
     });
 
+    // Un pseudo remplace le nom Google, et la connexion suivante le garde.
+    const renamed = await call('/api/me', {
+      cookie,
+      method: 'PATCH',
+      body: { name: 'Lune rousse' },
+    });
+    expect(renamed.status).toBe(200);
+
     // Deuxième connexion : le même utilisateur, pas un nouveau.
     const again = await signIn();
+    const next = await call('/api/auth/session', {
+      cookie: sessionCookieOf(again),
+    });
+    expect((await next.json()).user.name).toBe('Lune rousse');
     expect(again.headers.get('Location')).toBe('/');
     expect(
       await prisma.user.count({ where: { email: 'Nouvelle@Exemple.fr' } }),
@@ -1126,6 +1138,42 @@ describe('catalogue, propriétés, réglages', () => {
     }
     await prisma.sheet.delete({ where: { id } });
     await prisma.property.delete({ where: { id: property.id } });
+  });
+
+  it('pseudo : le sien seulement, visible sur ses fiches', async () => {
+    const { id } = await sheetOf(JOUEUSE);
+    const rename = (body: unknown, as?: string) =>
+      call('/api/me', { as, method: 'PATCH', body });
+    try {
+      expect((await rename({ name: 'Intruse' })).status).toBe(401);
+
+      // L'id et le rôle envoyés en plus sont ignorés.
+      const res = await rename(
+        { name: '  Dame   Brume ', id: JOUEUR, role: 'ADMIN' },
+        JOUEUSE,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ name: 'Dame Brume' });
+      expect(
+        await prisma.user.findUniqueOrThrow({
+          where: { id: JOUEUSE },
+          select: { name: true, role: true },
+        }),
+      ).toEqual({ name: 'Dame Brume', role: 'USER' });
+      const sheet = await call(`/api/sheets/${id}`, { as: JOUEUR });
+      expect((await sheet.json()).user.name).toBe('Dame Brume');
+
+      for (const name of ['   ', null, 12, undefined, 'x'.repeat(41)]) {
+        expect((await rename({ name }, JOUEUSE)).status).toBe(400);
+      }
+      const session = await call('/api/auth/session', { as: JOUEUSE });
+      expect((await session.json()).user.name).toBe('Dame Brume');
+    } finally {
+      await prisma.user.update({
+        where: { id: JOUEUSE },
+        data: { name: 'Joueuse de test' },
+      });
+    }
   });
 
   it('réglages : fusionnés et relus', async () => {
