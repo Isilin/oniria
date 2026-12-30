@@ -99,6 +99,8 @@ export const MOTION = {
   arrive: 280,
   /** Une valeur qui s'écrit. */
   write: 420,
+  /** Une feuille qui tourne : d'une fiche à l'autre d'une table. */
+  turn: 450,
   /** L'encre qui sèche (aperçu validé). */
   dry: 600,
 } as const;
@@ -416,12 +418,77 @@ export const createOniriaTheme = (density: Density = 'comfortable') => {
             },
             to: { opacity: 1, transform: 'none' },
           },
-          // Bascule Jour / Nuit (View Transitions) : un fondu enchaîné.
+          // Deux View Transitions seulement, chacune annoncée par un attribut :
+          // `data-light` (theme-switch.tsx) et `data-turn` (use-page-turn.ts).
+          // Celles que le routeur rejoue de lui-même ne montrent rien.
+          ':root:not([data-light], [data-turn])': {
+            viewTransitionName: 'none',
+          },
+          // Bascule Jour / Nuit : un fondu enchaîné.
           '::view-transition-old(root), ::view-transition-new(root)': {
             animationDuration: '450ms',
             animationTimingFunction: 'ease-out',
           },
+          // D'une fiche à l'autre d'une table (use-page-turn.ts) : la feuille
+          // tourne autour de sa reliure, à gauche, et découvre la suivante ;
+          // vers l'arrière, la précédente revient se poser. Autour, rien ne
+          // bouge. La bougie est captée à part : elle éclaire aussi la page
+          // qui tourne.
+          'html[data-turn] #leaf': { viewTransitionName: 'oniria-leaf' },
+          'html[data-turn] body::before': {
+            viewTransitionName: 'oniria-halo',
+          },
+          'html[data-turn] body::after': {
+            viewTransitionName: 'oniria-shade',
+          },
+          'html[data-turn]::view-transition': { pointerEvents: 'none' },
+          'html[data-turn]::view-transition-group(*)': { animation: 'none' },
+          'html[data-turn]::view-transition-old(*)': {
+            animation: 'none',
+            opacity: 0,
+          },
+          'html[data-turn]::view-transition-new(*)': {
+            animation: 'none',
+            mixBlendMode: 'normal',
+          },
+          '@keyframes oniria-leaf-turn': {
+            from: { transform: 'perspective(5000px) rotateY(0deg)' },
+            to: {
+              transform: 'perspective(5000px) rotateY(-90deg)',
+              filter: 'brightness(0.7)',
+            },
+          },
+          '@keyframes oniria-leaf-under': {
+            from: { filter: 'brightness(0.8)' },
+          },
+          'html[data-turn]::view-transition-old(oniria-leaf), html[data-turn]::view-transition-new(oniria-leaf)':
+            {
+              opacity: 1,
+              mixBlendMode: 'normal',
+              transformOrigin: '0 var(--turn-y, 50%)',
+              animation: `oniria-leaf-under ${MOTION.turn}ms ease-out both`,
+            },
+          'html[data-turn="next"]::view-transition-old(oniria-leaf)': {
+            zIndex: 1,
+            animation: `oniria-leaf-turn ${MOTION.turn}ms ${EASE_PEN} both`,
+          },
+          'html[data-turn="prev"]::view-transition-new(oniria-leaf)': {
+            animation: `oniria-leaf-turn ${MOTION.turn}ms ${EASE_PEN} reverse both`,
+          },
+          'html[data-turn="prev"]::view-transition-old(oniria-leaf)': {
+            animation: `oniria-leaf-under ${MOTION.turn}ms ease-in reverse both`,
+          },
+          // La page découverte est déjà écrite : son onglet n'apparaît pas.
+          'html[data-turn] [role="tabpanel"]': { animationDelay: '-1s' },
           '@media (prefers-reduced-motion: reduce)': {
+            // La nouvelle fiche se fond sur l'ancienne, sans tourner.
+            'html[data-turn]::view-transition-old(oniria-leaf)': {
+              zIndex: 'auto',
+              animation: 'none',
+            },
+            'html[data-turn]::view-transition-new(oniria-leaf)': {
+              animation: `oniria-fade ${MOTION.state}ms ease-out both`,
+            },
             '.oniria-write': { animation: 'none' },
             // Billets et dialogues : un fondu, sans glissement ni rotation.
             '.notistack-MuiContent, .MuiDialog-paper': {

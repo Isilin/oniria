@@ -16,12 +16,16 @@ const Layout = ({ session }: { session: Session | null }) => (
     <SvgDefs />
     {/* La feuille posée sur la table : papier, cadre imprimé, lignes. */}
     <div className={styles.page}>
-      <div className={styles.leaf}>
-        <Header />
-        <main className={styles.main}>
-          <Outlet />
-        </main>
-        <Footer />
+      <div className={styles.book}>
+        {/* La tranche : les marque-pages du MJ (team-sheets-nav.tsx). */}
+        <div id="leaf-edge" className={styles.edge} />
+        <div id="leaf" className={styles.leaf}>
+          <Header />
+          <main className={styles.main}>
+            <Outlet />
+          </main>
+          <Footer />
+        </div>
       </div>
     </div>
     <ScrollRestoration />
