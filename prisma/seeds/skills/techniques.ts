@@ -97,8 +97,9 @@ export const MARTIAL_TECHNIQUES: CategorySeed[] = [
     ],
   ),
   section(
-    'Génériques à deux armes',
-    [['Ambidextrie › Arme blanche']],
+    // Avec les principes d'Ambidextrie (martial.ts) : même catégorie.
+    'Ambidextrie',
+    [['Arme blanche']],
     [
       t(
         'Attaque renforcée',
@@ -520,7 +521,7 @@ export const MARTIAL_ARTS: CategorySeed[] = [
     category: 'Hydre',
     skills: [
       tier('BASE', 'Bicéphale', HYDRA_1, [
-        ...all('Génériques à deux armes', TWO_WEAPONS),
+        ...all('Ambidextrie', TWO_WEAPONS),
         ['Athlétisme › -'],
       ]),
       t(

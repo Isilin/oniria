@@ -39,11 +39,12 @@ INSERT INTO "Skill" ("id", "name", "category", "type", "degree") VALUES
   ('theatre', 'Théatre', 'Art', 'GENERAL', 'BASE'),
   ('ielem', 'Éléments', 'Incantation', 'SPYRAL', 'BASE'),
   ('canal', 'Canaliser', 'Incantation', 'SPYRAL', 'PRINCIPLE'),
-  ('ench', 'Enchaîner', 'Incantation', 'SPYRAL', 'MASTERY');
+  ('ench', 'Enchaîner', 'Incantation', 'SPYRAL', 'MASTERY'),
+  ('mante', 'La mante', 'Génériques à deux armes', 'MARTIAL', 'TECHNIQUE');
 INSERT INTO "_SkillDependencies" ("A", "B") VALUES
   ('une', 'epees'), ('lutte', 'poings'), ('ielem', 'canal'), ('canal', 'ench');
 INSERT INTO "SheetSkill" ("id", "sheet_id", "skill_id", "prerequisite_id")
-  VALUES ('owned', 's', 'canal', 'ielem');
+  VALUES ('owned', 's', 'canal', 'ielem'), ('technique', 's', 'mante', NULL);
 INSERT INTO "Armor" ("id", "sheet_id", "type") VALUES
   ('low', 's', 'LOW'), ('partial', 's', 'PARTIAL'), ('full', 's', 'FULL');
 INSERT INTO "RangeWeapon" ("id", "sheet_id", "damage", "rate", "reload_rate")
@@ -130,6 +131,16 @@ describe('catalogue du MJ', { timeout: 180_000 }, () => {
     ).toMatchObject({ skillId: 'canal', prerequisiteId: 'ielem' });
   });
 
+  it('la migration range les techniques à deux armes sous Ambidextrie', async () => {
+    expect(await skill('mante')).toMatchObject({ category: 'Ambidextrie' });
+    expect(
+      await prisma.sheetSkill.findUnique({ where: { id: 'technique' } }),
+    ).toMatchObject({ skillId: 'mante' });
+    expect(await prisma.property.findMany()).toMatchObject([
+      { name: 'Déployable', description: null },
+    ]);
+  });
+
   it('la migration convertit armures et armes de tir', async () => {
     const armors = await prisma.armor.findMany({ orderBy: { id: 'asc' } });
     expect(armors.map((a) => [a.id, a.weight, a.coverage])).toEqual([
@@ -160,6 +171,10 @@ describe('catalogue du MJ', { timeout: 180_000 }, () => {
     });
     const total = SKILL_CATALOG.reduce((n, c) => n + c.skills.length, 0);
     expect(first.skills).toHaveLength(total);
+
+    expect(
+      first.skills.filter((s) => s.category === 'Ambidextrie'),
+    ).toHaveLength(8);
 
     // Tir monté : depuis n'importe quelle monture.
     const tir = await prisma.skill.findUniqueOrThrow({
