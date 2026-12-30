@@ -1,4 +1,5 @@
 import { CatalogSkill } from '@/lib/db/sheet';
+import { searchWithCategory } from '@/lib/helpers/search';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { CollectionItem, useSheet } from '@/lib/hooks/use-sheet';
 import { SKILL_COSTS, skillLabel, skillScope } from '@/lib/rules/xp';
@@ -328,6 +329,7 @@ const AddSkill = ({
         sx={{ flexGrow: 1, maxWidth: 360 }}
         options={skills}
         groupBy={(s) => s.category}
+        filterOptions={searchWithCategory((s) => s.category)}
         getOptionLabel={(s) =>
           `${skillLabel(s)} (${DEGREE_LABELS[s.degree]}, ${SKILL_COSTS[s.degree]} XP)`
         }

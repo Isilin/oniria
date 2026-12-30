@@ -1,6 +1,7 @@
 import type { CatalogSkill } from '@/lib/db/sheet';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useNotifyError } from '@/lib/hooks/use-notify-error';
+import { matchesSearch } from '@/lib/helpers/search';
 import { describeGroups, requirementGroups } from '@/lib/rules/skills';
 import { skillLabel } from '@/lib/rules/xp';
 import {
@@ -26,13 +27,6 @@ import DeleteConfirmation from '../molecules/_shared/delete-confirmation';
 import MoreActions from '../molecules/_shared/more-actions';
 import SectionCard from '../molecules/section-card';
 import SkillDialog, { type SkillDraft } from './skill-dialog';
-
-/** Sans accents ni majuscules : « epee » trouve « Épées ». */
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
 
 const draftOf = (skill: CatalogSkill): SkillDraft => ({
   id: skill.id,
@@ -62,12 +56,10 @@ const SkillCatalog = () => {
 
   const skills = catalog?.skills ?? [];
   const names = new Map(skills.map((s) => [s.id, skillLabel(s)]));
-  const wanted = fold(search.trim());
   const shown = skills
     .filter(
       (s) =>
-        s.type === type &&
-        (!wanted || fold(`${s.category} ${s.name}`).includes(wanted)),
+        s.type === type && matchesSearch(`${s.category} ${s.name}`, search),
     )
     .sort(
       (a, b) =>

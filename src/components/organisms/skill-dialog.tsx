@@ -1,4 +1,5 @@
 import type { CatalogSkill } from '@/lib/db/sheet';
+import { searchWithCategory } from '@/lib/helpers/search';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useNotifyError } from '@/lib/hooks/use-notify-error';
 import { SKILL_COSTS, skillLabel } from '@/lib/rules/xp';
@@ -180,6 +181,7 @@ const SkillDialog = ({ initial, skills, onClose }: Props) => {
                   (!used.has(s.id) || ids.includes(s.id)),
               )}
               groupBy={(s) => s.category}
+              filterOptions={searchWithCategory((s) => s.category)}
               getOptionLabel={skillLabel}
               getOptionKey={(s) => s.id}
               isOptionEqualToValue={(a, b) => a.id === b.id}
