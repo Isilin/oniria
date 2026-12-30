@@ -26,6 +26,8 @@ const Layout = ({ session }: { session: Session | null }) => (
           </main>
           <Footer />
         </div>
+        {/* Le verso de la feuille, quand elle tourne (theme.ts). */}
+        <div id="leaf-fold" className={styles.fold} aria-hidden />
       </div>
     </div>
     <ScrollRestoration />

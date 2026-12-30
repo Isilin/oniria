@@ -1,7 +1,11 @@
-import { useEffectEvent, useLayoutEffect } from 'react';
+import { type Box, curlRadius, pageTurnCss } from '@/lib/page-turn';
+import { useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { matchPath, useViewTransitionState } from 'react-router';
 
 const SHEET = '/sheet/:id';
+
+const leafBox = (): Box | null =>
+  document.getElementById('leaf')?.getBoundingClientRect() ?? null;
 
 /**
  * Pendant qu'on passe d'une fiche à une autre, marque la page d'un
@@ -11,6 +15,9 @@ const SHEET = '/sheet/:id';
  */
 export const usePageTurn = (id: string, order: string[]) => {
   const turning = useViewTransitionState(SHEET);
+  /** La feuille qui s'en va, et la courbe calculée pour ce passage. */
+  const leaving = useRef<Box | null>(null);
+  const curl = useRef<CSSStyleSheet | null>(null);
 
   const start = useEffectEvent(() => {
     // L'adresse est déjà celle de la page qui arrive.
@@ -18,13 +25,9 @@ export const usePageTurn = (id: string, order: string[]) => {
     // Entre deux fiches déjà parcourues, le routeur annonce aussi une
     // transition quand seul l'onglet change : la feuille ne tourne pas.
     if (!to || to === id) return;
-    const root = document.documentElement;
-    const leaf = document.getElementById('leaf');
-    root.dataset.turn = order.indexOf(to) < order.indexOf(id) ? 'prev' : 'next';
-    // La feuille est bien plus haute que l'écran : elle tourne autour du
-    // milieu de ce qu'on en voit.
-    const top = leaf?.getBoundingClientRect().top ?? 0;
-    root.style.setProperty('--turn-y', `${window.innerHeight / 2 - top}px`);
+    leaving.current = leafBox();
+    document.documentElement.dataset.turn =
+      order.indexOf(to) < order.indexOf(id) ? 'prev' : 'next';
   });
 
   useLayoutEffect(() => {
@@ -33,7 +36,33 @@ export const usePageTurn = (id: string, order: string[]) => {
     return () => {
       const root = document.documentElement;
       delete root.dataset.turn;
-      root.style.removeProperty('--turn-y');
+      root.style.removeProperty('--turn-r');
+      root.style.removeProperty('--turn-shift');
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+        (sheet) => sheet !== curl.current,
+      );
+      curl.current = null;
     };
   }, [turning]);
+
+  // La nouvelle fiche est en place, la page ne tourne pas encore : on connaît
+  // les deux feuilles, on calcule la courbe de celle qui tourne.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const { turn } = root.dataset;
+    const from = leaving.current;
+    const to = leafBox();
+    if (!turn || !from || !to) return;
+    const leaf = turn === 'prev' ? to : from;
+    curl.current = new CSSStyleSheet();
+    curl.current.replaceSync(pageTurnCss(leaf, window.innerHeight));
+    document.adoptedStyleSheets = [
+      ...document.adoptedStyleSheets,
+      curl.current,
+    ];
+    root.style.setProperty('--turn-r', `${curlRadius(leaf)}px`);
+    // Une fiche plus courte fait remonter la page : l'ancienne reste où elle
+    // était.
+    root.style.setProperty('--turn-shift', `${from.top - to.top}px`);
+  }, [id]);
 };

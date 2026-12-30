@@ -61,6 +61,14 @@
   box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.4);
 }
 
+/* Vide et invisible : theme.ts en habille l'image pendant que la page tourne. */
+.fold {
+  display: none;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
 /* La place des marque-pages, quand il y en a. */
 .page:has(.edge:not(:empty)) {
   padding-right: 44px;
