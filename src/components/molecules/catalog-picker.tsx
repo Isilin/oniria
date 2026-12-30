@@ -1,4 +1,5 @@
 import type { CatalogEquipmentModel } from '@/lib/db/sheet';
+import { searchWithCategory } from '@/lib/helpers/search';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useSheet } from '@/lib/hooks/use-sheet';
 import {
@@ -25,6 +26,7 @@ const CatalogPicker = ({ id, kind }: { id: string; kind: EquipmentKind }) => {
       sx={{ minWidth: 260, maxWidth: 360 }}
       options={models}
       groupBy={(m) => m.category}
+      filterOptions={searchWithCategory((m) => m.category)}
       getOptionLabel={(m) => m.name}
       value={null}
       blurOnSelect

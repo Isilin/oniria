@@ -1,4 +1,5 @@
 import { CatalogPotential } from '@/lib/db/sheet';
+import { searchWithCategory } from '@/lib/helpers/search';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { normalizeStat, toRoman } from '@/lib/rules';
@@ -50,6 +51,7 @@ const AddPotential = ({ id }: { id: string }) => {
         options={catalog?.potentials ?? []}
         loading={!catalog}
         groupBy={(p) => p.type.category.name}
+        filterOptions={searchWithCategory((p) => p.type.category.name)}
         getOptionLabel={potentialLabel}
         getOptionDisabled={(p) => owned.has(p.id)}
         renderOption={(props, p) => (

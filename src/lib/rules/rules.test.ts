@@ -7,6 +7,7 @@ import {
   FacultyKey,
   formatFaculty,
   formatInitiative,
+  formatMargin,
   hasOeuvre,
   qualityWarning,
   meetsPrerequisite,
@@ -427,6 +428,21 @@ describe('mécanismes du conflit', () => {
     }
     expect(computed.faculties.directBlow.bulkMalus).toBe(0);
     expect(computed.faculties.parade.value).toBe(computed.faculties.parade.raw);
+  });
+
+  it("dit d'où vient la marge : le caractère, le Corpus, ou les deux", () => {
+    const detail = (sheet: SheetInput) => {
+      const { faculties, values } = computeSheet(sheet);
+      return formatMargin({ major: 'agility' }, faculties.dodge, values);
+    };
+    const corpus = [{ stat: 'agility', bonus: 2 }];
+    expect(detail({ ...fighter, agility: 65 })).toBe(
+      'Marge : +3 = +3 (Agilité 65).',
+    );
+    expect(detail({ ...fighter, corpus })).toBe('Marge : +2 = +2 (Corpus).');
+    expect(detail({ ...fighter, agility: 65, corpus })).toBe(
+      'Marge : +5 = +3 (Agilité 65) et +2 (Corpus).',
+    );
   });
 
   it("donne l'initiative d'engagement et de mêlée de chaque arme portée", () => {

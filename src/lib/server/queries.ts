@@ -107,7 +107,13 @@ export const loadCatalog = async (): Promise<Catalog> => {
     }),
     prisma.skill.findMany({
       include: SKILL_CATALOG_INCLUDE,
-      orderBy: [{ type: 'asc' }, { category: 'asc' }],
+      // Dans une catégorie : base, principes, maîtrises, puis techniques.
+      orderBy: [
+        { type: 'asc' },
+        { category: 'asc' },
+        { degree: 'asc' },
+        { name: 'asc' },
+      ],
     }),
     prisma.property.findMany({ orderBy: { name: 'asc' } }),
     prisma.equipmentModel.findMany({

@@ -350,7 +350,7 @@ Cream paper, brown printing ink, blue fountain-pen ink, four Existence watercolo
 
 The sheet is one column, up to 1400px wide, centred on the table. The page gutter is 24px (16px from 900px; none on phone, where the sheet fills the screen). Inside the sheet the content starts after the red margin: 68px on the left and 40px on the right, 60px and 32px from 900px, and 16px on phone. The spacing unit is 8px in Confort and 6px in Compact.
 
-Order, top to bottom: the title band (back, page title, moon phases, ONIRIA, display settings, ⋯), the character plate, the Existences box, which sticks to the top on every tab, then the tabs and their content. The Caractéristiques tab is a ruled grid:
+Order, top to bottom: the title band (back, page title, moon phases, ONIRIA, display settings, ⋯), for the MJ the table and its characters on one wrapping line (the table typed, the names handwritten, the open one underlined in blue ink), the character plate, the Existences box, which sticks to the top on every tab, then the tabs and their content. The Caractéristiques tab is a ruled grid:
 - **xs:** one column (Caractères, Facultés, Combat, Expérience).
 - **md (900px):** Caractères and Facultés stacked on the left, Combat in a 210px column on the right, Expérience below.
 - **From 1440px:** three columns (1.2fr / 1fr / 210px), so Caractères, Facultés and Combat sit on one screen with the Existences box.
