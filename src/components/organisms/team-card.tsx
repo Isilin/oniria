@@ -10,6 +10,7 @@ import {
 } from '@/lib/rules';
 import { ALL_SCOPES, unlockedScopes, xpSummary } from '@/lib/rules/xp';
 import { formatAmounts, xpListChip } from '@/lib/sheet/display';
+import { sheetHref } from '@/lib/sheet/team-nav';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import {
   Autocomplete,
@@ -58,9 +59,11 @@ const gauge = (current: number | null, max: number, threshold: number) => (
 
 const MemberRow = ({
   sheet,
+  teamId,
   onRemove,
 }: {
   sheet: FullSheet;
+  teamId: string;
   onRemove: () => void;
 }) => {
   const [confirm, setConfirm] = useState(false);
@@ -72,7 +75,7 @@ const MemberRow = ({
     <TableRow hover>
       {/* Un nom courant (« Corwin (test) ») tient sur sa ligne. */}
       <TableCell sx={{ minWidth: '14ch' }}>
-        <MuiLink component={Link} href={`/sheet/${sheet.id}`}>
+        <MuiLink component={Link} href={sheetHref(sheet.id, teamId)}>
           {sheet.name}
         </MuiLink>
         <Typography
@@ -301,6 +304,7 @@ const TeamCard = ({ id }: { id: string }) => {
                   <MemberRow
                     key={sheet.id}
                     sheet={sheet}
+                    teamId={id}
                     onRemove={() => removeMember(sheet.id)}
                   />
                 ))}

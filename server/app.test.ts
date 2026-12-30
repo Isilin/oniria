@@ -1226,6 +1226,12 @@ describe('pages', () => {
 
     const data = await pageData(await call(`/sheet/${id}`, { as: JOUEUR }));
     expect(data.fallback[`/api/sheets/${id}`].id).toBe(id);
+    // Les tables (et les noms des fiches cachées) ne vont qu'au MJ.
+    expect(data.fallback['/api/teams']).toBeUndefined();
+    const mj = await pageData(await call(`/sheet/${id}`, { as: MJ }));
+    expect(
+      mj.fallback['/api/teams'][0].members.map((m: { id: string }) => m.id),
+    ).toContain(id);
 
     const missing = await call('/sheet/inconnue', { as: JOUEUR });
     expect(missing.status).toBe(404);

@@ -95,7 +95,7 @@ export interface SheetSharing {
 /* -------------------------------------------------------------------------- */
 
 export const TEAM_SUMMARY_INCLUDE = {
-  members: { select: { id: true, name: true } },
+  members: { select: { id: true, name: true }, orderBy: { name: 'asc' } },
 } satisfies Prisma.TeamInclude;
 
 export const TEAM_INCLUDE = {

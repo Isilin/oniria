@@ -32,7 +32,9 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   [`visibility.ts`](src/lib/server/visibility.ts).
 - **Tables de jeu** (MJ) : ajout/retrait de personnages, vue d'ensemble
   (santé, équilibre, éclat, Maï, initiative, protection, encombrement, XP
-  restante…) et distribution d'XP à plusieurs personnages.
+  restante…) et distribution d'XP à plusieurs personnages. Au-dessus d'une
+  fiche, les personnages de sa table : un clic ouvre la fiche voisine sur le
+  même onglet ([`team-sheets-nav.tsx`](src/components/organisms/team-sheets-nav.tsx)).
 - **Éléments rayés** (MJ) : un élément de la fiche (trait, aspect, potentiel,
   compétence, équipement, points de caractéristique) peut être rayé au lieu
   d'être supprimé ; voir [Éléments rayés](#éléments-rayés).
