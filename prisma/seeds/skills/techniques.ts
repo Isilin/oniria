@@ -97,8 +97,9 @@ export const MARTIAL_TECHNIQUES: CategorySeed[] = [
     ],
   ),
   section(
-    'Génériques à deux armes',
-    [['Ambidextrie › Arme blanche']],
+    // Avec les principes d'Ambidextrie (martial.ts) : même catégorie.
+    'Ambidextrie',
+    [['Arme blanche']],
     [
       t(
         'Attaque renforcée',
@@ -520,7 +521,7 @@ export const MARTIAL_ARTS: CategorySeed[] = [
     category: 'Hydre',
     skills: [
       tier('BASE', 'Bicéphale', HYDRA_1, [
-        ...all('Génériques à deux armes', TWO_WEAPONS),
+        ...all('Ambidextrie', TWO_WEAPONS),
         ['Athlétisme › -'],
       ]),
       t(
@@ -867,37 +868,33 @@ export const MARTIAL_ARTS: CategorySeed[] = [
     ],
   },
   {
-    // Image fournie par le MJ, sans art martial de rattachement.
+    // Image des techniques de néant : cet art martial n'a pas de principe, ses
+    // techniques dépendent directement de sa base.
     type: 'MARTIAL',
-    category: 'Néant',
+    category: 'Fuite (mains nues)',
     skills: [
-      {
-        ...t(
-          'La Main Noire',
-          'Passive',
-          'Don de santé pour activer',
-          'Main de néant préhensile et mobile, qui croît à chaque activation',
-        ),
-        requirement: 'Art martial à préciser par le MJ',
-      },
-      {
-        ...t(
-          'Faille',
-          'Coup brutal ou subtil',
-          'Échec naturel ou avantage adverse en défense',
-          'Le mouvement ouvre une faille de néant derrière lui',
-        ),
-        requirement: 'Art martial à préciser par le MJ',
-      },
-      {
-        ...t(
-          'Le Baiser du Chaos',
-          'Parade',
-          'Coup offert à l’adversaire',
-          'Coup de néant miroir',
-        ),
-        requirement: 'Art martial à préciser par le MJ',
-      },
+      { degree: 'BASE', name: 'Schéma' },
+      t(
+        'La Main Noire',
+        'Passive',
+        'Don de santé pour activer',
+        'Main de néant préhensile et mobile, qui croît à chaque activation',
+        [['Schéma']],
+      ),
+      t(
+        'Faille',
+        'Coup brutal ou subtil',
+        'Échec naturel ou avantage adverse en défense',
+        'Le mouvement ouvre une faille de néant derrière lui',
+        [['Schéma']],
+      ),
+      t(
+        'Le Baiser du Chaos',
+        'Parade',
+        'Coup offert à l’adversaire',
+        'Coup de néant miroir',
+        [['Schéma']],
+      ),
     ],
   },
 ];

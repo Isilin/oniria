@@ -88,11 +88,13 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
 - Add characters to a table, remove them, and rename the table.
 - An overview table shows each character's Santé, Équilibre, Éclat, Maï, Initiative, Protection, Encombrement, Dégâts and remaining XP. It also shows status chips: "à valider", "en création" and "écart".
 - The MJ can distribute XP to several characters at once.
+- Above a sheet, the MJ sees the characters of its table and opens the next one in a click, on the same tab. A sheet at several tables lets the MJ choose which one to browse.
 
 **Personalisation**
 
 - Each character has a moon tint chosen by its owner or the MJ, from eight tints made for Oniria (field `tint`). The tint gets stronger as the Devenir rises: the base scale runs from 0 to 100, and a Devenir above 100 marks the character's transcendance.
 - The sheet tells apart what the player writes (handwritten, blue ink) and what the rules compute (typed). Both themes are the same paper: Jour, and Nuit lit by a candle.
+- Each account has a nickname, shown wherever a player is named (sheets, tables, XP journal, sharing, PDF). It starts as the Google account's name and each person edits their own on the home page (field `name`, route `/api/me`, 40 characters at most). Signing in again never overwrites it.
 - Each account keeps its own display settings: theme (Nuit, Jour, Système), density (confort or compacte) and collapsed sections of the sheet (field `preferences`, route `/api/me/preferences`). They follow the player from one device to another.
 
 **Permissions**

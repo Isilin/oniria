@@ -32,10 +32,15 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   [`visibility.ts`](src/lib/server/visibility.ts).
 - **Tables de jeu** (MJ) : ajout/retrait de personnages, vue d'ensemble
   (santé, équilibre, éclat, Maï, initiative, protection, encombrement, XP
-  restante…) et distribution d'XP à plusieurs personnages.
+  restante…) et distribution d'XP à plusieurs personnages. Au-dessus d'une
+  fiche, les personnages de sa table : un clic ouvre la fiche voisine sur le
+  même onglet ([`team-sheets-nav.tsx`](src/components/organisms/team-sheets-nav.tsx)).
 - **Éléments rayés** (MJ) : un élément de la fiche (trait, aspect, potentiel,
   compétence, équipement, points de caractéristique) peut être rayé au lieu
   d'être supprimé ; voir [Éléments rayés](#éléments-rayés).
+- **Pseudo** : le nom du compte Google sert au départ ; chacun peut le remplacer
+  sur la page d'accueil (40 caractères au plus). C'est lui qu'on voit sur les
+  fiches, les tables, le journal d'XP et les PDF.
 - **Whitelist** (MJ) : seules les adresses whitelistées peuvent se connecter.
 - **Catalogue** (MJ) : tout ce que la fiche propose, à ajouter, modifier ou
   supprimer (page `/catalogue`) : compétences et leurs prérequis, types de
@@ -107,8 +112,9 @@ catégories ; une dépense peut en combiner plusieurs.
    attribue l'XP de création (raccourci « Création : 700 Vivre »), depuis la
    fiche ou pour toute une table. Le coût de la fiche est calculé en continu ;
    on peut dépasser, mais pas valider tant qu'il manque de l'XP.
-2. Le joueur ou le MJ **valide** : le coût est payé (répartition qui garde
-   Vivre pour la fin) et la fiche est figée.
+2. Le joueur ou le MJ **valide** : le coût est payé et la fiche est figée. La
+   fenêtre propose une répartition qui garde Vivre pour la fin, modifiable pour
+   chaque partie de la fiche que plusieurs catégories peuvent payer.
 3. Ensuite, chaque amélioration est un **achat** : une fenêtre propose une
    répartition entre les catégories autorisées, que le joueur peut changer.
    La dépense est définitive.
@@ -278,6 +284,11 @@ gestionnaire, la tester avant de lire ses champs (`if (!value) return;` avant
 Chaque branche a un aperçu Vercel, sur sa base Neon. La commande de build est définie dans [`vercel.json`](vercel.json)
 ([`scripts/vercel-build.mjs`](scripts/vercel-build.mjs)). Par défaut, **un
 build ne modifie jamais la base de données**.
+
+À la suppression d'une branche, `neon-cleanup.yml` supprime sa base (secret
+`NEON_API_KEY`, variable `NEON_PROJECT_ID`) et `preview-cleanup.yml` ses
+aperçus (secret `VERCEL_TOKEN`, variables `VERCEL_PROJECT_ID` et
+`VERCEL_TEAM_ID`). D'une branche vivante, seul le dernier aperçu est gardé.
 
 Les fonctions tournent à Francfort (`"regions": ["fra1"]` dans
 `vercel.json`), dans la même région que la base Neon (`eu-central-1`) :

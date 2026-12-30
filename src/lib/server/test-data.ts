@@ -359,7 +359,8 @@ export const ensureTestData = async (db: Db) => {
     await db.user.upsert({
       where: { id: user.id },
       create: user,
-      update: { name: user.name, role: user.role },
+      // Le pseudo choisi pendant un test reste, comme sur un vrai compte.
+      update: { role: user.role },
     });
     const count = await db.sheet.count({ where: { userId: user.id } });
     if (count > 0) continue;

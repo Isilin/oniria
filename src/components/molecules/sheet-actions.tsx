@@ -32,7 +32,8 @@ const SheetActions = ({ id }: { id: string }) => {
         variant: 'info',
       });
       await mutate('/api/sheets');
-      void navigate('/');
+      // Des points en attente n'ont plus à retenir sur une fiche supprimée.
+      void navigate('/', { state: { sheetDeleted: true } });
     }
   };
 

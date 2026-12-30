@@ -508,6 +508,8 @@ export interface FacultyValue {
   bulkMalus: number;
   /** Marge offerte : (majeur au-delà de 50) / 5 + bonus du Corpus. */
   margin: number;
+  /** Part de la marge qui vient des bonus du Corpus. */
+  corpusMargin: number;
 }
 
 export const facultyValue = (
@@ -519,14 +521,14 @@ export const facultyValue = (
   const major = values[faculty.major];
   const minor = values[faculty.minor];
   const raw = major + Math.min(major, minor);
+  const corpusMargin = corpusBonus(corpus, faculty.major);
   const bulkMalus = BULK_FACULTIES.has(faculty.key) ? Math.min(bulk, raw) : 0;
   return {
     value: raw - bulkMalus,
     raw,
     bulkMalus,
-    margin:
-      Math.trunc((Math.max(major, 50) - 50) / 5) +
-      corpusBonus(corpus, faculty.major),
+    margin: Math.trunc((Math.max(major, 50) - 50) / 5) + corpusMargin,
+    corpusMargin,
   };
 };
 
@@ -565,6 +567,24 @@ export const formatInitiative = ({
 
 export const formatFaculty = ({ value, margin }: FacultyValue) =>
   margin !== 0 ? `${value} / +${margin}` : `${value}`;
+
+const signed = (value: number) => (value < 0 ? `−${-value}` : `+${value}`);
+
+/** D'où vient la marge : « Marge : +5 = +3 (Agilité 65) et +2 (Corpus). » */
+export const formatMargin = (
+  faculty: Pick<Faculty, 'major'>,
+  { margin, corpusMargin }: Pick<FacultyValue, 'margin' | 'corpusMargin'>,
+  values: CharacteristicValues,
+) => {
+  const fromMajor = margin - corpusMargin;
+  const { label } = CHARACTERISTIC_BY_KEY[faculty.major];
+  const parts = [
+    fromMajor !== 0 &&
+      `${signed(fromMajor)} (${label} ${values[faculty.major]})`,
+    corpusMargin !== 0 && `${signed(corpusMargin)} (Corpus)`,
+  ].filter(Boolean);
+  return `Marge : ${signed(margin)} = ${parts.join(' et ')}.`;
+};
 
 export interface ComputedSheet {
   values: CharacteristicValues;

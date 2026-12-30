@@ -250,7 +250,7 @@ The system rests on one rule of writing. What the player writes is handwritten i
 
 There are two lights for the same paper. **Jour** is a sheet on a pale table. **Nuit** is the same sheet lit by a candle: warmer, muted paper, an amber glow from the top left, and brown shadow at the edges only, so the reading area keeps its contrast. Density is a per-account preference (Confort / Compact), and the layout keeps everything used in play visible without scrolling at 1440px and wider.
 
-Motion has one signature: **writing**. A value the player writes, or that changes (a saved field, a −/+ on an Existence, a point added), traces itself left to right like a pen stroke (420ms, steady `cubic-bezier(0.45, 0.05, 0.35, 1)`). A validated preview dries: its colour fades back to ink over 600ms. Everything else is quiet continuity or feedback, played once, never on load:
+Motion has one signature: **writing**. A value the player writes, or that changes (a saved field, a −/+ on an Existence, a point added), traces itself left to right like a pen stroke (420ms, steady `cubic-bezier(0.45, 0.05, 0.35, 1)`). If it changes again before the stroke ends (a held −/+, quick clicks), it shows at once instead, so the number stays readable. A validated preview dries: its colour fades back to ink over 600ms. Everything else is quiet continuity or feedback, played once, never on load:
 - **Turning page:** a tab opens like a page of the notebook, sliding in from the side of the tab chosen (16px and a fade, 220ms); the first tab shown settles with a short fade and rise.
 - **The blow:** a point lost on an Existence sends one ink ripple out of its planet, in the Existence's watercolour (560ms); at 0 a second, slower ripple follows. It only answers a loss, never the threshold, whose role the rules in this repository do not state.
 - **The stamp:** "Validée" comes down like a rubber stamp, slightly large and tilted, then settles (300ms), when the sheet is validated and at each validated purchase.
@@ -350,7 +350,7 @@ Cream paper, brown printing ink, blue fountain-pen ink, four Existence watercolo
 
 The sheet is one column, up to 1400px wide, centred on the table. The page gutter is 24px (16px from 900px; none on phone, where the sheet fills the screen). Inside the sheet the content starts after the red margin: 68px on the left and 40px on the right, 60px and 32px from 900px, and 16px on phone. The spacing unit is 8px in Confort and 6px in Compact.
 
-Order, top to bottom: the title band (back, page title, moon phases, ONIRIA, display settings, ⋯), the character plate, the Existences box, which sticks to the top on every tab, then the tabs and their content. The Caractéristiques tab is a ruled grid:
+Order, top to bottom: the title band (back, page title, moon phases, ONIRIA, display settings, ⋯), for the MJ the table and its characters on one wrapping line (the table typed, the names handwritten, the open one underlined in blue ink), the character plate, the Existences box, which sticks to the top on every tab, then the tabs and their content. The Caractéristiques tab is a ruled grid:
 - **xs:** one column (Caractères, Facultés, Combat, Expérience).
 - **md (900px):** Caractères and Facultés stacked on the left, Combat in a 210px column on the right, Expérience below.
 - **From 1440px:** three columns (1.2fr / 1fr / 210px), so Caractères, Facultés and Combat sit on one screen with the Existences box.
@@ -444,9 +444,10 @@ Every dialog that ends in a choice is an `ActionDialog`: the stamped title, its 
 - **Cards** (sheet list, add-sheet, teams): raised paper, 1px printing-ink border, 2px radius. A sheet card shows a square portrait frame, the name handwritten, and the player or Aspect typed; a sheet waiting for its creation XP or its validation adds the overview's warning chip ("en création", "à valider"). A hidden sheet adds a neutral chip, for the MJ and its owner only: "cachée", or "partage restreint" when chosen players or tables can see it. The add card is dashed.
 
 ### Inputs / Fields
+- **Optional fields.** An optional detail that is still empty (the precision of a skill) shows only a small circled "+" in pale ink, with its action in a tooltip. Once written, it reads "+ les lunes jumelles": a printed "+", then the handwriting.
 - **Handwritten fields.** An editable value reads as handwriting on a printed field line. On hover or focus, a dashed underline and a small pencil appear. On touch there is no pencil, only a dotted underline. Enter or a click opens a standard text field in the same hand, at the same place. Escape cancels; blur commits.
 - **Inputs everywhere** (dialogs, whitelist, selects) are handwritten in blue ink, with a printing-ink underline (55% at rest, full on hover). Outlined inputs use a 45% printing-ink border.
-- **Limits.** A field stops at what the server keeps: 200 characters for a short field (name, Aspect, label), 100 000 for a text (notes, descriptions), 2048 for the portrait's address, 254 for an email. Short fields lose their surrounding spaces; a sheet name made of spaces becomes "Sans nom", and a table cannot be renamed to nothing.
+- **Limits.** A field stops at what the server keeps: 200 characters for a short field (name, Aspect, label), 100 000 for a text (notes, descriptions), 2048 for the portrait's address, 254 for an email, 40 for a player's nickname. Short fields lose their surrounding spaces; a sheet name made of spaces becomes "Sans nom", and a table cannot be renamed to nothing.
 
 ### Navigation
 - **Title band:** sits inside the frame at the top of the sheet, with back on the left and display settings and ⋯ on the right. In the centre, between two fleurons: the stamped page title (from md), the moon-phase frieze (from lg) and ONIRIA. On home, only the frieze shows, since ONIRIA is already the display title.

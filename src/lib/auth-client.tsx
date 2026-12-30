@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useMemo,
+  useState,
   type PropsWithChildren,
 } from 'react';
 
@@ -24,24 +25,33 @@ export interface Session {
   expires: string;
 }
 
-type SessionValue =
+type SessionValue = (
   | { data: Session; status: 'authenticated' }
-  | { data: null; status: 'unauthenticated' };
+  | { data: null; status: 'unauthenticated' }
+) & {
+  /** Pseudo changé : la session de la page le montre sans rechargement. */
+  setName: (name: string | null) => void;
+};
 
 const SessionContext = createContext<SessionValue>({
   data: null,
   status: 'unauthenticated',
+  setName: () => {},
 });
 
 export const SessionProvider = ({
-  session,
+  session: initial,
   children,
 }: PropsWithChildren<{ session: Session | null }>) => {
+  const [session, setSession] = useState(initial);
   const value = useMemo<SessionValue>(
-    () =>
-      session
+    () => ({
+      ...(session
         ? { data: session, status: 'authenticated' }
-        : { data: null, status: 'unauthenticated' },
+        : { data: null, status: 'unauthenticated' }),
+      setName: (name) =>
+        setSession((s) => s && { ...s, user: { ...s.user, name } }),
+    }),
     [session],
   );
   return (

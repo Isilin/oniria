@@ -1,5 +1,10 @@
 import { useSheet } from '@/lib/hooks/use-sheet';
-import { CHARACTERISTIC_BY_KEY, FACULTIES, FACULTY_COLUMNS } from '@/lib/rules';
+import {
+  CHARACTERISTIC_BY_KEY,
+  FACULTIES,
+  FACULTY_COLUMNS,
+  formatMargin,
+} from '@/lib/rules';
 import { MEDIA, RULES } from '@/theme/theme';
 import { Box, Typography } from '@mui/material';
 import PreviewValue from '../atoms/preview-value';
@@ -63,11 +68,19 @@ const AbilitiesCard = ({ id }: { id: string }) => {
                         [{major.abbr} / {minor.abbr}]
                       </strong>{' '}
                       {`${major.label} + min(${major.label}, ${minor.label}). Marge : (${major.abbr} − 50) / 5, plus les bonus « ${major.abbr} +N » du Corpus.`}
+                      {/* Ce qui change la valeur, puis la marge : une ligne
+                          chacun, sous la formule. */}
+                      {(now.bulkMalus > 0 || now.margin !== 0) && <br />}
                       {now.bulkMalus > 0 && (
                         <>
                           <br />
-                          <br />
                           {`Encombrement : −${now.bulkMalus} (${now.raw} sans malus).`}
+                        </>
+                      )}
+                      {now.margin !== 0 && (
+                        <>
+                          <br />
+                          {formatMargin(f, now, computed.values)}
                         </>
                       )}
                       {f.description && (

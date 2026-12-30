@@ -84,10 +84,19 @@ const PAGES: ReadonlyArray<{
     pattern: /^\/sheet\/([^/]+)$/,
     load: async (session, id = '') => {
       if (!session) return { redirect: '/' };
-      const sheet = await findSheet(id, session.user);
+      // Le MJ passe d'une fiche à l'autre d'une table : il lui faut les tables.
+      const [sheet, teams] = await Promise.all([
+        findSheet(id, session.user),
+        isAdmin(session) ? listTeams() : null,
+      ]);
       // Fiche supprimée, cachée, ou adresse fausse : la page « introuvable » (404).
       if (!sheet) return { notFound: true };
-      return { fallback: { [`/api/sheets/${id}`]: sheet } };
+      return {
+        fallback: {
+          [`/api/sheets/${id}`]: sheet,
+          ...(teams && { '/api/teams': teams }),
+        },
+      };
     },
   },
   {

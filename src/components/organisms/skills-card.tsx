@@ -1,4 +1,5 @@
 import { CatalogSkill } from '@/lib/db/sheet';
+import { searchWithCategory } from '@/lib/helpers/search';
 import { useCatalog } from '@/lib/hooks/use-catalog';
 import { CollectionItem, useSheet } from '@/lib/hooks/use-sheet';
 import { SKILL_COSTS, skillLabel, skillScope } from '@/lib/rules/xp';
@@ -13,6 +14,7 @@ import { skillTree } from '@/lib/sheet/skill-tree';
 import { describeGroups, gmOnly, missingGroups } from '@/lib/rules/skills';
 import { SKILL_TYPES } from '@/lib/sheet/fields';
 import AddIcon from '@mui/icons-material/Add';
+import AddCircleIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import RestoreIcon from '@mui/icons-material/SettingsBackupRestore';
 import StrikeIcon from '@mui/icons-material/StrikethroughS';
@@ -181,11 +183,19 @@ const SkillNode = ({
                 variant="body2"
                 color="textSecondary"
               >
-                {' '}
+                {/* « + les lunes jumelles » une fois précisée ; sinon, un
+                    petit « + » entouré pour ajouter une précision. */}
+                {owned.suffixe ? ' + ' : ' '}
                 <EditableField
                   value={owned.suffixe}
                   editable={editable}
-                  placeholder="+ précision"
+                  emptyMark={
+                    <Tooltip title="Ajouter une précision" arrow>
+                      <AddCircleIcon
+                        sx={{ fontSize: 16, verticalAlign: 'middle' }}
+                      />
+                    </Tooltip>
+                  }
                   aria-label={`Précision pour ${name}`}
                   onChange={(suffixe) => onUpdate(owned, { suffixe })}
                 />
@@ -319,6 +329,7 @@ const AddSkill = ({
         sx={{ flexGrow: 1, maxWidth: 360 }}
         options={skills}
         groupBy={(s) => s.category}
+        filterOptions={searchWithCategory((s) => s.category)}
         getOptionLabel={(s) =>
           `${skillLabel(s)} (${DEGREE_LABELS[s.degree]}, ${SKILL_COSTS[s.degree]} XP)`
         }

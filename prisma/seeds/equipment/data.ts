@@ -613,7 +613,10 @@ export const WEAPON_PROPERTIES: [string, string | null][] = [
   ['Pénétration', null],
 ];
 
-/** Propriétés que les améliorations et enchantements d'armure confèrent. */
+/**
+ * Propriétés d'armure, que confèrent pour la plupart les améliorations et les
+ * enchantements.
+ */
 export const ARMOR_PROPERTIES: [string, string | null][] = [
   ['Impénétrable', null],
   ['Pesante', null],
@@ -621,6 +624,7 @@ export const ARMOR_PROPERTIES: [string, string | null][] = [
   ['Légère', null],
   ['Furtive', null],
   ['Régénérative', null],
+  ['Déployable', null],
 ];
 
 /**

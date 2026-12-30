@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 
+import { xpTotals } from '@/lib/rules/xp';
 import { itemFromModel } from '@/lib/sheet/equipment-models';
+import { STAT_KEYS } from '@/lib/sheet/fields';
 
 import { fakeGoogle } from './testing/fake-google';
 import { startTestDatabase } from './testing/test-db';
@@ -224,8 +226,20 @@ describe('connexion Google', () => {
       token_type: 'bearer',
     });
 
+    // Un pseudo remplace le nom Google, et la connexion suivante le garde.
+    const renamed = await call('/api/me', {
+      cookie,
+      method: 'PATCH',
+      body: { name: 'Lune rousse' },
+    });
+    expect(renamed.status).toBe(200);
+
     // Deuxième connexion : le même utilisateur, pas un nouveau.
     const again = await signIn();
+    const next = await call('/api/auth/session', {
+      cookie: sessionCookieOf(again),
+    });
+    expect((await next.json()).user.name).toBe('Lune rousse');
     expect(again.headers.get('Location')).toBe('/');
     expect(
       await prisma.user.count({ where: { email: 'Nouvelle@Exemple.fr' } }),
@@ -643,6 +657,96 @@ describe('fiches', () => {
     ).toBe(true);
   });
 
+  it('XP : la validation suit la répartition choisie', async () => {
+    const created = await call('/api/sheets', {
+      as: JOUEUSE,
+      method: 'POST',
+      body: { name: 'Répartition' },
+    });
+    const { id } = await created.json();
+    const url = `/api/sheets/${id}`;
+    await call(url, {
+      as: JOUEUSE,
+      method: 'PATCH',
+      // Une fiche neuve a 25 partout : seules Force et Volonté coûtent ici.
+      body: {
+        ...Object.fromEntries(STAT_KEYS.map((key) => [key, 0])),
+        strength: 10,
+        will: 10,
+      },
+    });
+    await call(`${url}/xp`, {
+      as: MJ,
+      method: 'POST',
+      body: { feel: 500, learn: 500, live: 500, label: 'Création' },
+    });
+    const validate = (splits: unknown) =>
+      call(`${url}/xp/validate`, {
+        as: JOUEUSE,
+        method: 'POST',
+        body: { xp: { splits } },
+      });
+
+    const refused = await validate({ body: { live: 1 } });
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error).toMatch(/^Le Corps : La répartition/);
+
+    const { xpEntries, unlocked } = await (
+      await call(url, { as: JOUEUSE })
+    ).json();
+    expect(unlocked).toHaveLength(8);
+    expect(xpEntries).toHaveLength(1);
+
+    const accepted = await validate({
+      body: { feel: 4, live: 6 },
+      soul: { learn: 10 },
+    });
+    expect(accepted.status).toBe(200);
+    const state = await accepted.json();
+    expect(state.unlocked).toEqual([]);
+    expect(
+      state.xpEntries.filter((e: { kind: string }) => e.kind === 'SPEND'),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          target: 'char:strength',
+          feel: 4,
+          learn: 0,
+          live: 6,
+        }),
+        expect.objectContaining({
+          target: 'char:will',
+          feel: 0,
+          learn: 10,
+          live: 0,
+        }),
+      ]),
+    );
+  });
+
+  it('XP : sans corps, la validation paie la répartition proposée', async () => {
+    const created = await call('/api/sheets', {
+      as: JOUEUSE,
+      method: 'POST',
+      body: { name: 'Sans choix' },
+    });
+    const { id } = await created.json();
+    await call(`/api/sheets/${id}/xp`, {
+      as: MJ,
+      method: 'POST',
+      body: { feel: 120, live: 700, label: 'Création' },
+    });
+    const res = await call(`/api/sheets/${id}/xp/validate`, {
+      as: JOUEUSE,
+      method: 'POST',
+    });
+    expect(res.status).toBe(200);
+    const { unlocked, xpEntries } = await res.json();
+    expect(unlocked).toEqual([]);
+    // 12 caractères à 25 : 300 XP, dont tout l'Éprouver.
+    expect(xpTotals(xpEntries).left).toEqual({ feel: 0, learn: 0, live: 520 });
+  });
+
   it('export PDF d’une fiche', async () => {
     const { id } = await sheetOf(JOUEUSE);
     const res = await call(`/api/sheets/${id}/pdf`, { as: JOUEUR });
@@ -1036,6 +1140,42 @@ describe('catalogue, propriétés, réglages', () => {
     await prisma.property.delete({ where: { id: property.id } });
   });
 
+  it('pseudo : le sien seulement, visible sur ses fiches', async () => {
+    const { id } = await sheetOf(JOUEUSE);
+    const rename = (body: unknown, as?: string) =>
+      call('/api/me', { as, method: 'PATCH', body });
+    try {
+      expect((await rename({ name: 'Intruse' })).status).toBe(401);
+
+      // L'id et le rôle envoyés en plus sont ignorés.
+      const res = await rename(
+        { name: '  Dame   Brume ', id: JOUEUR, role: 'ADMIN' },
+        JOUEUSE,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ name: 'Dame Brume' });
+      expect(
+        await prisma.user.findUniqueOrThrow({
+          where: { id: JOUEUSE },
+          select: { name: true, role: true },
+        }),
+      ).toEqual({ name: 'Dame Brume', role: 'USER' });
+      const sheet = await call(`/api/sheets/${id}`, { as: JOUEUR });
+      expect((await sheet.json()).user.name).toBe('Dame Brume');
+
+      for (const name of ['   ', null, 12, undefined, 'x'.repeat(41)]) {
+        expect((await rename({ name }, JOUEUSE)).status).toBe(400);
+      }
+      const session = await call('/api/auth/session', { as: JOUEUSE });
+      expect((await session.json()).user.name).toBe('Dame Brume');
+    } finally {
+      await prisma.user.update({
+        where: { id: JOUEUSE },
+        data: { name: 'Joueuse de test' },
+      });
+    }
+  });
+
   it('réglages : fusionnés et relus', async () => {
     const patched = await call('/api/me/preferences', {
       as: JOUEUSE,
@@ -1086,6 +1226,12 @@ describe('pages', () => {
 
     const data = await pageData(await call(`/sheet/${id}`, { as: JOUEUR }));
     expect(data.fallback[`/api/sheets/${id}`].id).toBe(id);
+    // Les tables (et les noms des fiches cachées) ne vont qu'au MJ.
+    expect(data.fallback['/api/teams']).toBeUndefined();
+    const mj = await pageData(await call(`/sheet/${id}`, { as: MJ }));
+    expect(
+      mj.fallback['/api/teams'][0].members.map((m: { id: string }) => m.id),
+    ).toContain(id);
 
     const missing = await call('/sheet/inconnue', { as: JOUEUR });
     expect(missing.status).toBe(404);
