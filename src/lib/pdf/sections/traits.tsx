@@ -12,7 +12,7 @@ export const Traits = ({ model }: { model: SheetModel }) => {
   const { sheet, computed } = model;
   const balance = computed.inbornTraitsBalance;
   return (
-    <View break>
+    <View>
       <Section title="Traits innés">
         <PdfTable<Trait>
           rows={sheet.traits.filter((t) => t.inborn)}

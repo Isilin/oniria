@@ -218,7 +218,7 @@ export const Skills = ({ model }: { model: SheetModel }) => {
   const { roots, childrenOf } = skillTree(model.sheet.skills);
   const byType = rootsByType(roots, (o) => o.skill);
   return (
-    <Section title="Compétences">
+    <Section title="Compétences" breakBefore>
       {byType.map(({ type, categories }) => {
         const rows = [];
         for (let i = 0; i < categories.length; i += PER_ROW) {

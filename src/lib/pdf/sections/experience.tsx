@@ -329,7 +329,7 @@ export const Experience = ({ model }: { model: SheetModel }) => {
 
   return (
     <View wrap={false}>
-      <SectionHeading title="Expérience">
+      <SectionHeading title="Expériences">
         <Chip
           label={status}
           color={color}

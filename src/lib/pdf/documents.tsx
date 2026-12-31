@@ -20,7 +20,7 @@ const AUTHOR = "Lunes d'Oniria";
 /**
  * Une fiche complète, sur une page qui se poursuit autant qu'il faut : la
  * page de jeu (plaque, Existences, Caractères, Facultés, Combat,
- * Expérience), puis les onglets dans l'ordre de l'écran, et l'historique
+ * Expériences), puis les onglets dans l'ordre de l'écran, et l'historique
  * de l'expérience.
  */
 export const SheetPages = ({
@@ -46,10 +46,10 @@ export const SheetPages = ({
         <Play model={model} />
         <Experience model={model} />
       </View>
-      <Traits model={model} />
-      <Schemes model={model} />
       <Skills model={model} />
+      <Schemes model={model} />
       <Magic model={model} />
+      <Traits model={model} />
       <Inventory model={model} />
       <Notes model={model} />
       <Journal model={model} />
