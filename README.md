@@ -51,6 +51,15 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   golem, propriétés d'équipement, aspects. Les listes de sortilèges, de golems,
   d'éléments de golem et d'aspects sont vides au départ : c'est au MJ de les
   remplir. Ce qu'une fiche utilise encore ne se supprime pas.
+- **Tables aléatoires** (MJ) : rencontres, trouvailles, météo… Elles se créent
+  dans le catalogue, rangées par catégorie : on choisit un dé (d4 à d100), puis
+  on écrit l'effet de chaque face ou plage (1-2, 3-4, 5-9, 10). Une entrée peut
+  mener à une autre table. Pendant la partie, des marque-pages sur la tranche
+  gauche d'une fiche ou d'une table de jeu glissent l'index ou la table
+  par-dessus la page ([`random-tables-nav.tsx`](src/components/organisms/random-tables-nav.tsx)).
+  Les joueurs ne les voient jamais : elles ont leur propre route,
+  `/api/random-tables`, réservée aux MJ. Une table à laquelle une autre mène
+  encore ne se supprime pas.
 - **Règles du conflit** : aide de jeu ouverte depuis la carte Combat
   (manœuvres, compétences martiales, tableau d'avantage).
 - **Export PDF** : une fiche complète (menu ⋯ de la fiche, pour qui

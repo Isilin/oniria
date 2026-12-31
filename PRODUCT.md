@@ -90,6 +90,12 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
 - The MJ can distribute XP to several characters at once.
 - On the edge of a sheet, the MJ sees the characters of its table as bookmarks and turns to another one in a click, on the same tab. A sheet at several tables lets the MJ choose which one to browse.
 
+**Tables aléatoires (MJ)**
+
+- The MJ writes random tables (encounters, finds, weather…) in the catalogue: a name, an optional category and a die from d4 to d100. A new table has one entry per face; extending an entry's last face merges the ones it covers, so ranges never overlap or leave a gap.
+- An entry has an effect and can lead to another table. A table that another one still leads to cannot be deleted.
+- During play they open from bookmarks on the left edge of a sheet or a table, over the page, which stays usable beside them. The dice themselves are rolled elsewhere.
+
 **Personalisation**
 
 - Each character has a moon tint chosen by its owner or the MJ, from eight tints made for Oniria (field `tint`). The tint gets stronger as the Devenir rises: the base scale runs from 0 to 100, and a Devenir above 100 marks the character's transcendance.
@@ -100,7 +106,7 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
 **Permissions**
 
 - The owner and any `ADMIN` can edit a sheet; everyone else can only read it, or not see it at all when it is hidden. The server filters which fields can be changed.
-- The whole API requires a session. The whitelist and the tables are reserved for the MJ.
+- The whole API requires a session. The whitelist and the tables are reserved for the MJ. Players never see the random tables, in the interface or in any response of the API.
 
 **Constraints**
 
