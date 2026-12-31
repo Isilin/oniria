@@ -1250,6 +1250,91 @@ describe('catalogue, propriétés, réglages', () => {
     await prisma.sheet.deleteMany({ where: { id: { in: [mine, other] } } });
   });
 
+  it('tables aléatoires : au MJ seul, plages sans trou, liens', async () => {
+    const send = (method: string, path = '', body?: object, as = MJ) =>
+      call(`/api/random-tables${path}`, { as, method, ...(body && { body }) });
+
+    // Un joueur n'y accède par aucun chemin.
+    for (const [method, path] of [
+      ['GET', ''],
+      ['POST', ''],
+      ['PATCH', '/x'],
+      ['DELETE', '/x'],
+    ]) {
+      const body = method === 'GET' ? undefined : {};
+      expect((await send(method, path, body, JOUEUSE)).status, method).toBe(
+        403,
+      );
+      expect(
+        (await call(`/api/random-tables${path}`, { method, body })).status,
+      ).toBe(401);
+    }
+    const { id: sheetId } = await sheetOf(JOUEUSE);
+    for (const path of [
+      '/api/catalog',
+      `/api/sheets/${sheetId}`,
+      `/api/page-data?path=/sheet/${sheetId}`,
+      '/api/page-data?path=/',
+      '/api/page-data?path=/catalogue',
+    ]) {
+      const text = await (await call(path, { as: JOUEUSE })).text();
+      expect(text, path).not.toMatch(/random|Rencontres en route/i);
+    }
+
+    // Une entrée par face à la création.
+    const table = await (
+      await send('POST', '', { name: ' Forêt ', category: 'Essais', die: 10 })
+    ).json();
+    expect(table).toMatchObject({ name: 'Forêt', category: 'Essais', die: 10 });
+    expect(table.entries).toHaveLength(10);
+    expect(
+      (await send('POST', '', { name: 'Forêt', category: 'Essais', die: 6 }))
+        .status,
+    ).toBe(409);
+    expect((await send('POST', '', { name: 'X', die: 7 })).status).toBe(400);
+    expect((await send('POST', '', { name: ' ', die: 6 })).status).toBe(400);
+    const butin = await (
+      await send('POST', '', { name: 'Butin', die: 4 })
+    ).json();
+    expect(butin.category).toBe('');
+
+    // Des plages, une à une ou d'un coup, avec un lien.
+    const entries = [
+      { last: 2, text: 'Rien', targetId: null },
+      { last: 4, text: 'Un loup', targetId: null },
+      { last: 9, text: '', targetId: butin.id },
+      { last: 10, text: 'Relancer', targetId: table.id },
+    ];
+    const patched = await send('PATCH', `/${table.id}`, { entries });
+    expect(patched.status).toBe(200);
+    expect((await patched.json()).entries).toEqual(entries);
+    for (const bad of [
+      [],
+      entries.slice(0, 3),
+      [entries[1], entries[0], entries[3]],
+      [{ last: 10, text: '', targetId: 'partie' }],
+      'texte',
+    ]) {
+      expect(
+        (await send('PATCH', `/${table.id}`, { entries: bad })).status,
+      ).toBe(400);
+    }
+    // Un dé plus petit ne coupe pas les entrées en douce.
+    expect((await send('PATCH', `/${table.id}`, { die: 6 })).status).toBe(400);
+    const list = await (await send('GET')).json();
+    expect(list.find((t: { id: string }) => t.id === table.id).entries).toEqual(
+      entries,
+    );
+
+    // Une table où une autre envoie reste ; un lien vers soi ne retient rien.
+    const kept = await send('DELETE', `/${butin.id}`);
+    expect(kept.status).toBe(409);
+    expect((await kept.json()).error).toContain('Forêt');
+    expect((await send('DELETE', `/${table.id}`)).status).toBe(200);
+    expect((await send('DELETE', `/${butin.id}`)).status).toBe(200);
+    expect((await send('DELETE', `/${butin.id}`)).status).toBe(404);
+  });
+
   it('pseudo : le sien seulement, visible sur ses fiches', async () => {
     const { id } = await sheetOf(JOUEUSE);
     const rename = (body: unknown, as?: string) =>
@@ -1338,10 +1423,12 @@ describe('pages', () => {
     expect(data.fallback[`/api/sheets/${id}`].id).toBe(id);
     // Les tables (et les noms des fiches cachées) ne vont qu'au MJ.
     expect(data.fallback['/api/teams']).toBeUndefined();
+    expect(data.fallback['/api/random-tables']).toBeUndefined();
     const mj = await pageData(await call(`/sheet/${id}`, { as: MJ }));
     expect(
       mj.fallback['/api/teams'][0].members.map((m: { id: string }) => m.id),
     ).toContain(id);
+    expect(mj.fallback['/api/random-tables'].length).toBeGreaterThan(0);
 
     const missing = await call('/sheet/inconnue', { as: JOUEUR });
     expect(missing.status).toBe(404);

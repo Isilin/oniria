@@ -26,6 +26,7 @@ const MIGRATION_NAMES = [
   '20261230000000_ambidextrie_et_deployable',
   '20261231000000_traits_plusieurs_montants',
   '20261231010000_golems_types_et_catalogue',
+  '20261231020000_tables_aleatoires',
 ];
 
 const cleanups: Array<() => Promise<unknown>> = [];

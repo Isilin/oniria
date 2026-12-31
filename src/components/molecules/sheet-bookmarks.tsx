@@ -1,75 +1,17 @@
 import type { TeamSummary } from '@/lib/db/sheet';
 import { sheetHref } from '@/lib/sheet/team-nav';
-import { EASE, MEDIA, MOTION, PAPER_GRAIN, RULES } from '@/theme/theme';
 import GroupsIcon from '@mui/icons-material/GroupsOutlined';
 import { Box, ButtonBase, Tooltip } from '@mui/material';
-import type { SxProps, Theme } from '@mui/material/styles';
-import type { MouseEvent, PropsWithChildren } from 'react';
+import type { MouseEvent } from 'react';
+import {
+  bookmarkNameSx,
+  bookmarkSx,
+  bookmarksSx,
+  Mark,
+} from '../atoms/bookmark';
 import Link from '../atoms/link';
 
-/** Ce qu'un marque-page tiré dépasse ; au repos, il est rentré de TUCKED px. */
 const WIDTH = { xs: 28, sm: 34 };
-const TUCKED = 7;
-/** Au doigt, la cible fait 44 px : elle déborde sur le bord vide de la feuille. */
-const REACH = 16;
-
-/** La cible ne bouge pas : seul le papier (`.mark`) glisse au survol. */
-const target = {
-  position: 'relative',
-  display: 'flex',
-  flexShrink: 0,
-  width: '100%',
-  textDecoration: 'none',
-  '&:focus-visible': { outlineOffset: -3 },
-  '&:hover .mark, &:focus-visible .mark, &[aria-current] .mark, &[aria-expanded="true"] .mark':
-    { transform: 'none' },
-  [MEDIA.touch]: {
-    minHeight: 44,
-    '&::before': {
-      content: '""',
-      position: 'absolute',
-      inset: `0 0 0 -${REACH}px`,
-    },
-  },
-} satisfies SxProps<Theme>;
-
-/** Un marque-page glissé dans la feuille : ce qui est rentré ne se voit pas. */
-const Mark = ({ open, children }: PropsWithChildren<{ open?: boolean }>) => (
-  <Box
-    component="span"
-    sx={{ flex: 1, minWidth: 0, display: 'flex', overflow: 'hidden' }}
-  >
-    <Box
-      component="span"
-      className="mark"
-      sx={{
-        flex: 1,
-        minWidth: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        border: RULES.ink,
-        borderLeft: 0,
-        borderRadius: '0 2px 2px 0',
-        // Centré dans ce qui dépasse.
-        pl: open ? 0 : `${TUCKED}px`,
-        // Ouvert : le même papier que la feuille, dont il est la suite. Les
-        // autres sont dessous, et le bord de la feuille leur fait de l'ombre.
-        bgcolor: open
-          ? 'background.paper'
-          : 'color-mix(in srgb, var(--mui-palette-background-paper) 90%, var(--mui-palette-text-primary))',
-        backgroundImage: open
-          ? PAPER_GRAIN
-          : 'linear-gradient(to right, rgba(0, 0, 0, 0.2), transparent 12px)',
-        transform: `translateX(-${TUCKED}px)`,
-        transition: `transform ${MOTION.state}ms ${EASE}`,
-        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-      }}
-    >
-      {children}
-    </Box>
-  </Box>
-);
 
 interface Props {
   /** La fiche ouverte. */
@@ -89,7 +31,7 @@ interface Props {
  */
 const SheetBookmarks = ({ id, team, tab, onOpenTables, tablesOpen }: Props) => {
   const tableName = team.name || 'Table';
-  const tableSx = { ...target, height: 36, mb: 1 };
+  const tableSx = { ...bookmarkSx(), height: 36, mb: 1 };
   const tableMark = (
     <Mark>
       <GroupsIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
@@ -100,24 +42,7 @@ const SheetBookmarks = ({ id, team, tab, onOpenTables, tablesOpen }: Props) => {
     <Box
       component="nav"
       aria-label={`Fiches de la table ${tableName}`}
-      sx={{
-        // Sous le bandeau-titre, puis collés en haut pendant qu'on défile
-        // (sous le bandeau des Existences, sur petit écran).
-        position: 'sticky',
-        top: 20,
-        mt: '84px',
-        maxHeight: 'calc(100svh - 124px)',
-        [MEDIA.smallScreen]: { top: 72 },
-        boxSizing: 'content-box',
-        width: WIDTH,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 0.5,
-        // Une très grande table : les marque-pages défilent.
-        overflowY: 'auto',
-        scrollbarWidth: 'none',
-        [MEDIA.touch]: { pl: `${REACH}px`, ml: `-${REACH}px` },
-      }}
+      sx={{ ...bookmarksSx(), width: WIDTH }}
     >
       <Tooltip
         title={onOpenTables ? `${tableName} : changer de table` : tableName}
@@ -158,7 +83,7 @@ const SheetBookmarks = ({ id, team, tab, onOpenTables, tablesOpen }: Props) => {
             viewTransition
             preventScrollReset
             sx={{
-              ...target,
+              ...bookmarkSx(),
               // Trop de noms pour la hauteur : les autres se raccourcissent.
               flexShrink: here ? 0 : 1,
               minHeight: 44,
@@ -168,20 +93,7 @@ const SheetBookmarks = ({ id, team, tab, onOpenTables, tablesOpen }: Props) => {
             <Mark open={here}>
               <Box
                 component="span"
-                sx={{
-                  typography: 'hand',
-                  fontSize: { xs: '1.125rem', sm: '1.25rem' },
-                  // Assez large pour les jambages, que la coupure rognerait.
-                  lineHeight: 1.5,
-                  flexShrink: 0,
-                  fontWeight: here ? 700 : 600,
-                  writingMode: 'vertical-rl',
-                  maxHeight: '100%',
-                  py: 1.25,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
+                sx={{ ...bookmarkNameSx(), fontWeight: here ? 700 : 600 }}
               >
                 {name}
               </Box>

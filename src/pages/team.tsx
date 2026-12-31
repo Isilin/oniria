@@ -2,6 +2,7 @@ import BackButton from '@/components/atoms/back-button';
 import HeaderSlot from '@/components/atoms/header-slot';
 import SWRFallback from '@/components/atoms/swr-fallback';
 import DeleteTeamButton from '@/components/molecules/delete-team-button';
+import RandomTablesNav from '@/components/organisms/random-tables-nav';
 import TeamCard from '@/components/organisms/team-card';
 import type { PageData } from '@/lib/page-data';
 import { Suspense } from 'react';
@@ -24,6 +25,7 @@ const Page = () => {
           <DeleteTeamButton id={params.id} />
         </HeaderSlot>
         <TeamCard id={params.id} />
+        <RandomTablesNav />
       </SWRFallback>
     </Suspense>
   );

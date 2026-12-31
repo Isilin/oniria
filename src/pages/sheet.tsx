@@ -2,6 +2,7 @@ import BackButton from '@/components/atoms/back-button';
 import HeaderSlot from '@/components/atoms/header-slot';
 import SWRFallback from '@/components/atoms/swr-fallback';
 import SheetActions from '@/components/molecules/sheet-actions';
+import RandomTablesNav from '@/components/organisms/random-tables-nav';
 import Sheet from '@/components/organisms/sheet';
 import TeamSheetsNav from '@/components/organisms/team-sheets-nav';
 import { useSession } from '@/lib/auth-client';
@@ -24,6 +25,7 @@ const Page = () => {
       {session?.user.role === 'ADMIN' && (
         <SWRFallback fallback={fallback}>
           <TeamSheetsNav id={params.id} />
+          <RandomTablesNav />
         </SWRFallback>
       )}
       <SWRFallback key={params.id} fallback={fallback}>

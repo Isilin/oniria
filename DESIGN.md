@@ -259,6 +259,7 @@ Motion has one signature: **writing**. A value the player writes, or that change
 - **Slips and cards:**
   - a toast arrives as a slip of paper pushed onto the sheet, tilted −1.5°, then straightens (280ms, leaves in 160ms);
   - a dialog is laid on the sheet, dropping 10px with a 0.6° tilt that straightens (260ms, leaves in 160ms).
+  - the MJ's loose leaf slips over the sheet from the left edge, slightly tilted, then straightens (420ms); it slips back out in 220ms. When a sheet turns underneath, it stays still.
 - **Bars and light:**
   - the points bar slides up from the bottom (280ms) and leaves faster (160ms); the phone's Existences band slides down the same way;
   - the candle lights in 700ms, then holds still: a flame that flickers in a loop would recomposite the whole page on every frame for as long as the sheet stays open beside Discord;
@@ -404,6 +405,7 @@ The sheet is a paper object. It casts one soft shadow onto the table (`0 14px 34
 - **Feuille** (`box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.4)`): the sheet on the table.
 - **Dialog** (`box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.45)`): modal dialogs, which also carry a double printed frame (1.5px border, 1px outline 6px inside).
 - **Billet** (`box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.45)`): toasts.
+- **Loose leaf:** the MJ's random tables use the Dialog shadow. It is a second sheet laid over the first, not something inside it.
 
 ### Named Rules
 **The Papier Rule.** Nothing inside the sheet floats on a shadow. To lift something, lay raised paper on the sheet and give it a printed border.
@@ -456,6 +458,8 @@ Every dialog that ends in a choice is an `ActionDialog`: the stamped title, its 
 - **Title band:** sits inside the frame at the top of the sheet, with back on the left and display settings and ⋯ on the right. In the centre, between two fleurons: the stamped page title (from md), the moon-phase frieze (from lg) and ONIRIA. On home, only the frieze shows, since ONIRIA is already the display title.
 - **Tabs:** 44px, typewriter bold, a 2px blue-ink indicator over a 1px printed rule.
 - **Bookmarks (MJ):** the characters of the table stick out of the leaf's right edge as vertical paper bookmarks, one per sheet, names handwritten. The open one is pulled out (34px) in the sheet's own paper; the others are tucked in by 7px, slightly darker, and slide out on hover or focus. The first, with a printed icon, opens the table, or the choice of table when the sheet sits at several. They start under the title band and stick to the top while the sheet scrolls; on a crowded table names shorten with an ellipsis, then the column scrolls. The page keeps 44px for them on the right (30px on a phone, where they are 28px wide); on touch the target reaches 44px over the leaf's empty edge.
+- **Bookmarks of the random tables (MJ):** the same bookmarks, mirrored on the left edge of a sheet or a table: the index first, with a printed die, then one per table, names read bottom to top, with a small gap between categories. The open one is pulled out in the loose leaf's raised paper. When there are too many, names shorten (104px at least), then the column scrolls under the index, and the open one is brought into view. A phone keeps the index alone, in a 22px margin.
+- **Loose leaf (MJ):** a sheet of raised paper with its own double printed frame, 34rem wide (the whole screen on a phone), slipped under the left bookmarks and over the sheet, which stays usable beside it: no backdrop, no focus trap. It shows the index by category or one table: typed ranges, handwritten effects, and a typed link with an arrow to the next table. A back link names where it leads. Escape, the cross or the bookmark closes it, and focus returns to the bookmark.
 - **Display settings:** a popover of raised paper with toggle groups Nuit / Jour / Système and Confort / Compact.
 
 ### Planet (signature)
@@ -574,7 +578,7 @@ A sheet, or every sheet of a table, can leave the app as a PDF (`src/lib/pdf/`).
 - **Do** keep a button blocked while its action is in flight, so a double click never sends twice.
 - **Do** honour both densities and both lights for every new surface.
 - **Do** animate a written value with the shared `.oniria-write` stroke (the `Written` atom), keep feedback under 300ms, and give every animation a reduced-motion path that keeps fades and colour changes.
-- **Do** take durations and curves from `MOTION` (`quick` 120, `leave` 160, `state` 220, `arrive` 280, `write` 420, `turn` 700, `dry` 600ms) and `EASE`, `EASE_LEAVE`, `EASE_PEN`; rules from `RULES`; thresholds from `MEDIA`. A value written by hand is a one-off that says why (the planet's 260ms phase, the wash's 700ms bloom).
+- **Do** take durations and curves from `MOTION` (`quick` 120, `leave` 160, `state` 220, `arrive` 280, `write` 420, `slip` 420, `turn` 700, `dry` 600ms) and `EASE`, `EASE_LEAVE`, `EASE_PEN`; rules from `RULES`; thresholds from `MEDIA`. A value written by hand is a one-off that says why (the planet's 260ms phase, the wash's 700ms bloom).
 - **Do** reuse the shared pieces before writing a pattern again: `SectionHeading`, `CardRow` and `AddCard`, `ActionDialog`, `DeleteConfirmation`, `BusyButton`, `LoadError`, `StepperFrame`.
 
 ### Don't:

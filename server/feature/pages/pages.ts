@@ -8,6 +8,7 @@ import {
   listWhitelist,
   loadCatalog,
 } from '@/lib/server/queries';
+import { listRandomTables } from '@/lib/server/random-tables';
 import { isTestLoginEnabled } from '@/lib/server/test-login';
 
 import { getSession, type Session } from '../auth/session';
@@ -84,10 +85,12 @@ const PAGES: ReadonlyArray<{
     pattern: /^\/sheet\/([^/]+)$/,
     load: async (session, id = '') => {
       if (!session) return { redirect: '/' };
-      // Le MJ passe d'une fiche à l'autre d'une table : il lui faut les tables.
-      const [sheet, teams] = await Promise.all([
+      // Le MJ passe d'une fiche à l'autre d'une table et ouvre ses tables
+      // aléatoires. Ni les unes ni les autres ne vont aux joueurs.
+      const [sheet, teams, randomTables] = await Promise.all([
         findSheet(id, session.user),
         isAdmin(session) ? listTeams() : null,
+        isAdmin(session) ? listRandomTables() : null,
       ]);
       // Fiche supprimée, cachée, ou adresse fausse : la page « introuvable » (404).
       if (!sheet) return { notFound: true };
@@ -95,6 +98,7 @@ const PAGES: ReadonlyArray<{
         fallback: {
           [`/api/sheets/${id}`]: sheet,
           ...(teams && { '/api/teams': teams }),
+          ...(randomTables && { '/api/random-tables': randomTables }),
         },
       };
     },
@@ -110,13 +114,18 @@ const PAGES: ReadonlyArray<{
     pattern: /^\/team\/([^/]+)$/,
     load: async (session, id = '') => {
       if (!session || !isAdmin(session)) return { redirect: '/' };
-      const [team, sheets] = await Promise.all([
+      const [team, sheets, randomTables] = await Promise.all([
         findTeam(id),
         listSheets(session.user),
+        listRandomTables(),
       ]);
       if (!team) return { notFound: true };
       return {
-        fallback: { '/api/sheets': sheets, [`/api/teams/${id}`]: team },
+        fallback: {
+          '/api/sheets': sheets,
+          [`/api/teams/${id}`]: team,
+          '/api/random-tables': randomTables,
+        },
       };
     },
   },
@@ -124,7 +133,16 @@ const PAGES: ReadonlyArray<{
     pattern: /^\/catalogue$/,
     load: async (session) => {
       if (!isAdmin(session)) return { redirect: '/' };
-      return { fallback: { '/api/catalog': await loadCatalog() } };
+      const [catalog, randomTables] = await Promise.all([
+        loadCatalog(),
+        listRandomTables(),
+      ]);
+      return {
+        fallback: {
+          '/api/catalog': catalog,
+          '/api/random-tables': randomTables,
+        },
+      };
     },
   },
   {

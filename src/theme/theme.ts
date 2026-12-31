@@ -99,6 +99,8 @@ export const MOTION = {
   arrive: 280,
   /** Une valeur qui s'écrit. */
   write: 420,
+  /** Une feuille volante qui se glisse sur la fiche. */
+  slip: 420,
   /** Une feuille qui tourne : d'une fiche à l'autre d'une table. */
   turn: 700,
   /** L'encre qui sèche (aperçu validé). */
@@ -410,6 +412,28 @@ export const createOniriaTheme = (density: Density = 'comfortable') => {
             from: { opacity: 0, transform: 'translateX(28px) rotate(-1.5deg)' },
             to: { opacity: 1, transform: 'none' },
           },
+          // Une feuille volante : poussée depuis le bord gauche de l'écran,
+          // un peu de travers, elle se redresse en se posant.
+          '@keyframes oniria-slip': {
+            from: {
+              transform:
+                'translateX(calc(-100% - max(60px, 50vw - 700px))) rotate(-2.5deg)',
+            },
+            to: { transform: 'none' },
+          },
+          // Elle repart par où elle est venue. Des images à part : la même
+          // animation à l'envers ne se relancerait pas.
+          '@keyframes oniria-slip-away': {
+            from: { transform: 'none' },
+            to: {
+              transform:
+                'translateX(calc(-100% - max(60px, 50vw - 700px))) rotate(-2.5deg)',
+            },
+          },
+          '@keyframes oniria-fade-away': {
+            from: { opacity: 1 },
+            to: { opacity: 0 },
+          },
           // Un dialogue qui se pose sur la feuille.
           '@keyframes oniria-pose': {
             from: {
@@ -444,6 +468,10 @@ export const createOniriaTheme = (density: Density = 'comfortable') => {
           },
           'html[data-turn] body::after': {
             viewTransitionName: 'oniria-shade',
+          },
+          // La feuille volante reste posée pendant que la fiche tourne dessous.
+          'html[data-turn] #leaf-over > *': {
+            viewTransitionName: 'oniria-slip',
           },
           'html[data-turn]::view-transition': { pointerEvents: 'none' },
           'html[data-turn]::view-transition-group(*)': { animation: 'none' },
