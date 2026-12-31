@@ -24,6 +24,12 @@ interface Props {
   minWidth?: number;
   fullWidth?: boolean;
   /**
+   * Seul dans sa case de tableau : le crayon s'affiche par-dessus la marge
+   * sans réserver de place, sinon il passe à la ligne dans une colonne
+   * étroite et grandit toute la rangée. Rien ne doit suivre la valeur.
+   */
+  inCell?: boolean;
+  /**
    * Longueur maximale. Par défaut, celle que le serveur accepte : un champ
    * court (200) sur une ligne, un texte sur plusieurs.
    */
@@ -48,6 +54,7 @@ const EditableField = ({
   display,
   minWidth,
   fullWidth,
+  inCell = false,
   maxLength,
   suggestions = [],
   'aria-label': ariaLabel,
@@ -128,12 +135,14 @@ const EditableField = ({
         sx={{
           color: ink,
           cursor: 'pointer',
+          position: inCell ? 'relative' : undefined,
           borderBottom: mark ? undefined : '1px dashed transparent',
           whiteSpace: type === 'multiline' ? 'pre-line' : undefined,
           overflowWrap: 'break-word',
           maxWidth: '100%',
           '& .edit-mark': {
             opacity: 0,
+            position: inCell ? 'absolute' : undefined,
             transition: `opacity ${MOTION.quick}ms ease-out`,
           },
           ':hover, :focus-visible': { borderBottomColor: 'text.secondary' },
