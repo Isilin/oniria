@@ -13,7 +13,12 @@ import {
   type SkillType,
   techniqueSummary,
 } from '@/lib/sheet/display';
-import { GOLEM_LISTS, golemCore, golemKindLabel } from '@/lib/sheet/golems';
+import {
+  GOLEM_KIND_OPTIONS,
+  GOLEM_LISTS,
+  GOLEM_PART_LABELS,
+  golemCore,
+} from '@/lib/sheet/golems';
 import { rootsByType, skillTree } from '@/lib/sheet/skill-tree';
 import type { SheetModel } from '../model';
 import { SubArrow } from '../ornaments';
@@ -278,38 +283,48 @@ export const Skills = ({ model }: { model: SheetModel }) => {
 /** Les entrées d'une liste d'un golem, une par ligne. */
 const lines = (entries: string[]) => entries.join('\n');
 
-/** Golems, puis Sortilèges. */
+/** Golems (un tableau par type, qui a ses colonnes), puis Sortilèges. */
 export const Magic = ({ model }: { model: SheetModel }) => {
   const { sheet } = model;
+  const golems = GOLEM_KIND_OPTIONS.map((type) => ({
+    ...type,
+    core: golemCore(type.value),
+    rows: sheet.golems.filter((x) => x.kind === type.value),
+  })).filter(({ rows }) => rows.length > 0);
   return (
     <>
       <Section title="Golems">
-        <PdfTable<Golem>
-          rows={sheet.golems}
-          empty="Aucun golem."
-          columns={[
-            { label: 'Nom', weight: 1.4, hand: true, value: (x) => x.name },
-            { label: 'Type', width: 72, value: (x) => golemKindLabel(x.kind) },
-            {
-              label: 'Artefacts',
-              weight: 2,
-              hand: true,
-              value: (x) => lines(x.artefacts),
-            },
-            {
-              label: 'Symbioses',
-              weight: 2,
-              hand: true,
-              value: (x) => lines(x.symbioses),
-            },
-            {
-              label: 'Cœurs / Consciences',
-              weight: 2,
-              hand: true,
-              value: (x) => lines(x[GOLEM_LISTS[golemCore(x.kind)]]),
-            },
-          ]}
-        />
+        {golems.length === 0 && <Text style={s.empty}>Aucun golem.</Text>}
+        {golems.map(({ value, label, core, rows }, i) => (
+          <View key={value} style={{ marginTop: i ? 10 : 0 }}>
+            <PdfTable<Golem>
+              rows={rows}
+              empty="Aucun golem."
+              columns={[
+                { label: 'Nom', weight: 1.4, hand: true, value: (x) => x.name },
+                { label: 'Type', width: 72, value: () => label },
+                {
+                  label: GOLEM_PART_LABELS.ARTEFACT,
+                  weight: 2,
+                  hand: true,
+                  value: (x) => lines(x.artefacts),
+                },
+                {
+                  label: GOLEM_PART_LABELS.SYMBIOSIS,
+                  weight: 2,
+                  hand: true,
+                  value: (x) => lines(x.symbioses),
+                },
+                {
+                  label: GOLEM_PART_LABELS[core],
+                  weight: 2,
+                  hand: true,
+                  value: (x) => lines(x[GOLEM_LISTS[core]]),
+                },
+              ]}
+            />
+          </View>
+        ))}
       </Section>
       <Section title="Sortilèges">
         <PdfTable<Spell>
