@@ -1,5 +1,6 @@
 import { type Context, Hono } from 'hono';
 
+import * as random from '@/lib/server/random-tables';
 import * as rules from '@/lib/server/rules-catalog';
 
 import { handle, readJson, requireAdmin } from '../../platform/api';
@@ -55,9 +56,18 @@ const RESOURCES: ReadonlyArray<{
     update: rules.updateProperty,
     remove: rules.deleteProperty,
   },
+  {
+    path: '/random-tables',
+    create: random.createRandomTable,
+    update: random.updateRandomTable,
+    remove: random.deleteRandomTable,
+  },
 ];
 
-/** Catalogues de règles : écritures réservées aux MJ, lecture par /catalog. */
+/**
+ * Catalogues de règles : écritures réservées aux MJ, lecture par /catalog.
+ * Les tables aléatoires se lisent à part : /catalog est ouvert aux joueurs.
+ */
 export const rulesRoutes = () => {
   const app = new Hono();
   const admin = (c: Context, action: () => Promise<unknown>) =>
@@ -65,6 +75,7 @@ export const rulesRoutes = () => {
       await requireAdmin(c);
       return action();
     });
+  app.get('/random-tables', (c) => admin(c, random.listRandomTables));
   for (const { path, create, update, remove } of RESOURCES) {
     if (create) {
       app.post(path, (c) => admin(c, async () => create(await readJson(c))));

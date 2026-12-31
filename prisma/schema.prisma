@@ -363,6 +363,41 @@ model GolemPart {
   @@map("golem_parts")
 }
 
+// Tables aléatoires du MJ (rencontres, butin…) : un dé, et ce que donne
+// chaque résultat. Jamais visibles des joueurs : elles ne passent pas par le
+// catalogue commun, mais par leur propre adresse, réservée aux MJ.
+model RandomTable {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now()) @map("created_at")
+  // Texte libre qui range les tables ; vide : sans catégorie.
+  category  String   @default("")
+  name      String
+  // Nombre de faces du dé.
+  die       Int
+
+  entries    RandomTableEntry[] @relation("entries")
+  linkedFrom RandomTableEntry[] @relation("target")
+
+  @@unique([category, name])
+  @@map("random_tables")
+}
+
+// Une plage du dé. Seule sa dernière face est gardée : elle commence après
+// l'entrée d'avant, donc ni trou ni chevauchement (src/lib/random-tables.ts).
+model RandomTableEntry {
+  tableId  String       @map("table_id")
+  table    RandomTable  @relation("entries", fields: [tableId], references: [id], onDelete: Cascade)
+  last     Int
+  text     String       @default("")
+  // La table où ce résultat envoie, s'il y en a une.
+  targetId String?      @map("target_id")
+  target   RandomTable? @relation("target", fields: [targetId], references: [id], onDelete: SetNull)
+
+  @@id([tableId, last])
+  @@index([targetId])
+  @@map("random_table_entries")
+}
+
 // Catalogues déjà remplis une première fois (prisma/seeds) : le MJ les
 // modifie ensuite, et le démarrage n'y revient plus.
 model CatalogSeed {

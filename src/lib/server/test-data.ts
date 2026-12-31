@@ -372,6 +372,86 @@ const createCharacter = async (db: Db, userId: string, c: DemoCharacter) => {
   return sheet;
 };
 
+/**
+ * Tables aléatoires d'essai : une d'entrée, qui envoie vers deux autres, et
+ * une longue. [dernière face, effet, table liée].
+ */
+const DEMO_TABLES: {
+  name: string;
+  category: string;
+  die: number;
+  entries: [number, string, string?][];
+}[] = [
+  {
+    name: 'Rencontres en route',
+    category: 'Voyage (test)',
+    die: 10,
+    entries: [
+      [2, 'Rien. La route est vide.'],
+      [4, 'Un marchand ambulant, qui en sait plus qu’il ne le dit.'],
+      [9, 'Des traces fraîches, à trois pas du chemin.', 'Qui a laissé ça ?'],
+      [10, 'Le temps change d’un coup.', 'Météo'],
+    ],
+  },
+  {
+    name: 'Qui a laissé ça ?',
+    category: 'Voyage (test)',
+    die: 6,
+    entries: [
+      [3, 'Un animal, plus gros qu’il ne devrait.'],
+      [5, 'Deux personnes qui se suivent.'],
+      [6, 'Le groupe lui-même : il tourne en rond.'],
+    ],
+  },
+  {
+    name: 'Météo',
+    category: 'Voyage (test)',
+    die: 4,
+    entries: [
+      [1, 'Brume'],
+      [2, 'Pluie fine'],
+      [3, 'Vent'],
+      [4, 'Grand soleil'],
+    ],
+  },
+  {
+    name: 'Fond de poche',
+    category: 'Trouvailles (test)',
+    die: 20,
+    entries: Array.from({ length: 20 }, (_, i) => [
+      i + 1,
+      [
+        'Un bouton dépareillé',
+        'Une clé sans serrure',
+        'Un ticket froissé',
+        'Un caillou tiède',
+        'Une lettre jamais ouverte',
+      ][i % 5],
+    ]),
+  },
+];
+
+const createRandomTables = async (db: Db) => {
+  if (await db.randomTable.count()) return;
+  const ids = new Map<string, string>();
+  for (const { name, category, die } of DEMO_TABLES) {
+    const { id } = await db.randomTable.create({
+      data: { name, category, die },
+    });
+    ids.set(name, id);
+  }
+  await db.randomTableEntry.createMany({
+    data: DEMO_TABLES.flatMap(({ name, entries }) =>
+      entries.map(([last, text, target]) => ({
+        tableId: ids.get(name) as string,
+        last,
+        text,
+        targetId: target ? ids.get(target) : null,
+      })),
+    ),
+  });
+};
+
 /** Crée les comptes de test, leurs personnages et une table de test. */
 export const ensureTestData = async (db: Db) => {
   const created: string[] = [];
@@ -403,6 +483,8 @@ export const ensureTestData = async (db: Db) => {
     },
     update: {},
   });
+
+  await createRandomTables(db);
 
   return created;
 };
