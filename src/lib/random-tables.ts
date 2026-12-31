@@ -27,6 +27,11 @@ export interface RandomTable {
   entries: RandomEntry[];
 }
 
+/** Paramètre d'adresse de la page Catalogue : la table à ouvrir. */
+export const RANDOM_TABLE_PARAM = 'alea';
+/** L'onglet « Tables aléatoires » de la page Catalogue. */
+export const RANDOM_TABLES_TAB = 5;
+
 /** Nombre de faces des dés proposés. */
 export const DICE = [4, 6, 8, 10, 12, 20, 100] as const;
 
@@ -105,7 +110,11 @@ export const resize = (entries: RandomEntry[], die: number): RandomEntry[] => {
   if (die >= current) return [...entries, ...facesOf(die).slice(current)];
   return withFirst(entries)
     .filter((e) => e.first <= die)
-    .map(({ first: _, ...e }) => ({ ...e, last: Math.min(e.last, die) }));
+    .map(({ last, text, targetId }) => ({
+      last: Math.min(last, die),
+      text,
+      targetId,
+    }));
 };
 
 /** Les entrées écrites qu'un dé plus petit ferait disparaître. */

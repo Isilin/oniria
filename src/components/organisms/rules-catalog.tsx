@@ -7,9 +7,18 @@ import LoadError from '../atoms/load-error';
 import TabContent from '../atoms/tab-content';
 import CatalogTable from './catalog-table';
 import EquipmentCatalog from './equipment-catalog';
+import RandomTablesCatalog from './random-tables-catalog';
 import SkillCatalog from './skill-catalog';
 
-const TABS = ['Compétences', 'Schémas', 'Magie', 'Équipement', 'Aspects'];
+const TABS = [
+  'Compétences',
+  'Schémas',
+  'Magie',
+  'Équipement',
+  'Aspects',
+  // Sa place est aussi dans une adresse : RANDOM_TABLES_TAB.
+  'Tables aléatoires',
+];
 
 /** Types de Corpus, types de potentiel et potentiels de la Spyrée. */
 const SchemesCatalog = () => {
@@ -168,7 +177,10 @@ const AspectCatalog = () => {
   );
 };
 
-/** La page Catalogue du MJ : un onglet par partie de la fiche. */
+/**
+ * La page Catalogue du MJ : un onglet par partie de la fiche, puis ses tables
+ * aléatoires.
+ */
 const RulesCatalog = () => {
   const anchor = useAnchor();
   const value = anchor >= 0 && anchor < TABS.length ? anchor : 0;
@@ -198,6 +210,7 @@ const RulesCatalog = () => {
       <PropertyCatalog />
     </>,
     <AspectCatalog key="aspects" />,
+    <RandomTablesCatalog key="random" />,
   ];
 
   return (
