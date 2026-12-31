@@ -194,6 +194,7 @@ function CollectionTable<R extends Row>({
         type={column.type ?? 'text'}
         editable={editable}
         aria-label={column.label}
+        inCell
         minWidth={column.type === 'number' ? 50 : 100}
         onChange={(raw) =>
           onUpdate(row.id, {
