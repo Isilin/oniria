@@ -19,7 +19,11 @@ import {
   XpSummary,
   xpSummary,
 } from '@/lib/rules/xp';
-import { CollectionKey } from '@/lib/sheet/fields';
+import {
+  CollectionKey,
+  COLLECTIONS,
+  type FieldSpecs,
+} from '@/lib/sheet/fields';
 import {
   confirmedFields,
   createFieldVersions,
@@ -114,10 +118,12 @@ const replaceItem =
   });
 
 /** Les listes d'identifiants ne sont pas appliquées en optimiste. */
-const scalarPart = (patch: Fields) =>
-  Object.fromEntries(
-    Object.entries(patch).filter(([, v]) => !Array.isArray(v)),
+const optimisticPart = (collection: CollectionKey, patch: Fields) => {
+  const specs: FieldSpecs = COLLECTIONS[collection].fields;
+  return Object.fromEntries(
+    Object.entries(patch).filter(([key]) => specs[key]?.type !== 'refs'),
   );
+};
 
 /** Valeurs actuelles des champs qu'on s'apprête à modifier (pour annuler). */
 const previousValues = (current: Fields, patch: Fields) =>
@@ -499,7 +505,7 @@ export const useSheet = (id: string) => {
       const sent = versions.bump(itemUrl, Object.keys(fields));
       const isCurrent = (key: string) =>
         versions.isLatest(itemUrl, key, sent[key]);
-      const optimistic = scalarPart(fields);
+      const optimistic = optimisticPart(collection, fields);
       let previous: Fields = {};
       await apply(
         replace((item) => {

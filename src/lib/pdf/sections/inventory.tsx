@@ -25,6 +25,7 @@ type Melee = Sheet['meleeWeapons'][number];
 type Range = Sheet['rangeWeapons'][number];
 type Armor = Sheet['armors'][number];
 type Item = Sheet['items'][number];
+type Golem = Sheet['golems'][number];
 type Equipment = Melee | Range | Armor;
 
 /** Prérequis tapé (« For 40 »), avec un avertissement s'il n'est pas rempli. */
@@ -65,9 +66,14 @@ const Prerequisite = ({
   );
 };
 
-/** Propriétés de l'équipement, en puces tapées. */
-const Properties = ({ row }: { row: Equipment }) =>
-  row.properties.length === 0 ? (
+/** Propriétés de l'équipement et golem lié, en puces tapées. */
+const Properties = ({ row, golems }: { row: Equipment; golems: Golem[] }) => {
+  const golem = golems.find((g) => g.id === row.golemId);
+  const labels = [
+    ...row.properties.map((p) => p.name ?? '?'),
+    ...(golem ? [`Golem\u00a0: ${golem.name || 'Sans nom'}`] : []),
+  ];
+  return labels.length === 0 ? (
     <Text
       style={[
         s.body,
@@ -80,11 +86,12 @@ const Properties = ({ row }: { row: Equipment }) =>
     <View
       style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2, paddingTop: 2 }}
     >
-      {row.properties.map((p) => (
-        <Chip key={p.id} label={p.name ?? '?'} />
+      {labels.map((label) => (
+        <Chip key={label} label={label} />
       ))}
     </View>
   );
+};
 
 const worn = <T extends Equipment>(): Column<T> => ({
   label: 'Porté',
@@ -108,8 +115,10 @@ const number = <T,>(
 const RangeWeapon = ({
   row,
   values,
+  golems,
 }: {
   row: Range;
+  golems: Golem[];
   values: CharacteristicValues;
 }) => {
   // Le prérequis se dessine à part (avertissement s'il n'est pas rempli).
@@ -169,7 +178,7 @@ const RangeWeapon = ({
         >
           Propriétés
         </Text>
-        <Properties row={row} />
+        <Properties row={row} golems={golems} />
       </View>
     </View>
   );
@@ -190,7 +199,7 @@ export const Inventory = ({ model }: { model: SheetModel }) => {
   const properties = <T extends Equipment>(): Column<T> => ({
     label: 'Propriétés',
     weight: 1.6,
-    render: (row) => <Properties row={row} />,
+    render: (row) => <Properties row={row} golems={sheet.golems} />,
   });
   const summary: [string, string | number][] = [
     ['Dégâts (Force)', computed.damage],
@@ -237,7 +246,12 @@ export const Inventory = ({ model }: { model: SheetModel }) => {
           <Text style={s.empty}>Aucune arme de tir.</Text>
         ) : (
           sheet.rangeWeapons.map((row) => (
-            <RangeWeapon key={row.id} row={row} values={values} />
+            <RangeWeapon
+              key={row.id}
+              row={row}
+              values={values}
+              golems={sheet.golems}
+            />
           ))
         )}
       </Section>

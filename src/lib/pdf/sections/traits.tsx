@@ -1,6 +1,7 @@
 'use no memo';
 
 import { Text, View } from '@react-pdf/renderer';
+import { formatBalances } from '@/lib/sheet/display';
 import type { SheetModel } from '../model';
 import { PdfTable, Section } from '../primitives';
 import { INK, s } from '../styles';
@@ -12,7 +13,7 @@ export const Traits = ({ model }: { model: SheetModel }) => {
   const { sheet, computed } = model;
   const balance = computed.inbornTraitsBalance;
   return (
-    <View break>
+    <View>
       <Section title="Traits innés">
         <PdfTable<Trait>
           rows={sheet.traits.filter((t) => t.inborn)}
@@ -21,10 +22,10 @@ export const Traits = ({ model }: { model: SheetModel }) => {
             { label: 'Trait', weight: 2, hand: true, value: (t) => t.name },
             {
               label: 'Balance',
-              width: 48,
+              width: 60,
               align: 'right',
               hand: true,
-              value: (t) => t.balance,
+              value: (t) => formatBalances(t.balances),
             },
             {
               label: 'Description',

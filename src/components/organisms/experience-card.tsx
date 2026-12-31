@@ -116,7 +116,7 @@ const ExperienceCard = ({ id }: { id: string }) => {
           }}
         >
           <Typography variant="h4" component="h2">
-            Expérience
+            Expériences
           </Typography>
           <Chip
             // Nouvelle clé à chaque coup de tampon : l'animation repart.

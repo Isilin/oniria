@@ -24,8 +24,11 @@ export const isBlank = (value: unknown) =>
 export const SectionHeading = ({
   title,
   children,
+  breakBefore,
 }: {
   title: string;
+  /** Commence une nouvelle page. */
+  breakBefore?: boolean;
   /** Après le titre, avant le filet (puce d'état…). */
   children?: ReactNode;
 }) => (
@@ -33,6 +36,7 @@ export const SectionHeading = ({
     style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 7 }}
     minPresenceAhead={70}
     wrap={false}
+    break={breakBefore}
   >
     <Armillary />
     <Text style={[s.section, { marginLeft: 5, marginRight: 6 }]}>{title}</Text>
@@ -48,7 +52,12 @@ export const SectionHeading = ({
   </View>
 );
 
-/** Une section de la fiche : son titre, puis son contenu. */
+/**
+ * Une section de la fiche : son titre, puis son contenu. Le titre et le
+ * contenu sont frères des autres sections, sans bloc commun : react-pdf ne
+ * renvoie pas à la page suivante le premier élément d'un bloc, et le titre
+ * resterait seul en bas de page malgré `minPresenceAhead`.
+ */
 export const Section = ({
   title,
   heading,
@@ -62,10 +71,12 @@ export const Section = ({
   style?: Style;
   breakBefore?: boolean;
 }) => (
-  <View style={[{ marginBottom: 16 }, style ?? {}]} break={breakBefore}>
-    <SectionHeading title={title}>{heading}</SectionHeading>
-    {children}
-  </View>
+  <>
+    <SectionHeading title={title} breakBefore={breakBefore}>
+      {heading}
+    </SectionHeading>
+    <View style={[{ marginBottom: 16 }, style ?? {}]}>{children}</View>
+  </>
 );
 
 /** Titre de groupe tapé (LE CORPS, LA SPYRÉE…), sur un filet de groupe. */

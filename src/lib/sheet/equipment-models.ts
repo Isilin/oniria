@@ -41,12 +41,13 @@ export const KIND_LABELS: Record<EquipmentKind, string> = {
 export const hasProperties = (kind: EquipmentKind) =>
   'properties' in COLLECTIONS[KIND_COLLECTION[kind]].fields;
 
-/** Ce qui ne vient pas du modèle : le nom, les propriétés, l'état porté. */
+/** Ce qui ne vient pas du modèle : le nom, les propriétés, l'état porté, le golem lié. */
 const NOT_MODEL = new Set([
   'name',
   'properties',
   'equipped',
   'current_protection',
+  'golemId',
 ]);
 
 /** Champs qu'un modèle peut porter, par type d'équipement. */

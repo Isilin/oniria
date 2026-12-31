@@ -18,21 +18,23 @@ import CombatCard from './combat-card';
 import CreationReminder from './creation-reminder';
 import EphemerisBand from './ephemeris-band';
 import ExperienceCard from './experience-card';
+import GolemsCard from './golems-card';
 import InventoryTab from './inventory-tab';
-import MagicCard from './magic-card';
 import PointsBar from './points-bar';
 import SchemesCard from './schemes-card';
 import SkillsCard from './skills-card';
+import SpellsCard from './spells-card';
 import TraitsTab from './traits-tab';
 
 const TABS = [
   'Caractéristiques',
+  'Compétences',
+  'Schémas',
   'Traits',
-  'Schémas & Compétences',
   'Inventaire',
   'Notes',
 ];
-const NOTES_TAB = 4;
+const NOTES_TAB = 5;
 
 // Les points en attente sont propres à cette fiche, et gardés au-dessus de
 // tout état de chargement : relire la fiche ne doit pas les effacer.
@@ -172,7 +174,9 @@ const SheetContent = ({ id }: { id: string }) => {
         </Box>
       </TabContent>
       <TabContent index={1} active={value === 1} direction={direction}>
-        <TraitsTab id={id} />
+        <Box sx={{ width: '100%', pt: 2 }}>
+          <SkillsCard id={id} />
+        </Box>
       </TabContent>
       <TabContent index={2} active={value === 2} direction={direction}>
         <Box
@@ -185,11 +189,14 @@ const SheetContent = ({ id }: { id: string }) => {
           }}
         >
           <SchemesCard id={id} />
-          <SkillsCard id={id} />
-          <MagicCard id={id} />
+          <GolemsCard id={id} />
+          <SpellsCard id={id} />
         </Box>
       </TabContent>
       <TabContent index={3} active={value === 3} direction={direction}>
+        <TraitsTab id={id} />
+      </TabContent>
+      <TabContent index={4} active={value === 4} direction={direction}>
         <InventoryTab id={id} />
       </TabContent>
       <TabContent

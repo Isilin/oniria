@@ -42,6 +42,28 @@ describe('sanitizeFields', () => {
     });
   });
 
+  it('garde les listes courtes : sans vide ni doublon, cinq au plus', () => {
+    const golem = (artefacts: unknown) =>
+      sanitizeFields(COLLECTIONS.golems.fields, { artefacts }).artefacts;
+    expect(golem([' Bague ', '', 'bague', null, 'Clef'])).toEqual([
+      'Bague',
+      'Clef',
+    ]);
+    expect(golem(['1', '2', '3', '4', '5'])).toHaveLength(5);
+    expect(() => golem(['1', '2', '3', '4', '5', '6'])).toThrow(
+      ValidationError,
+    );
+    expect(() => golem('Bague')).toThrow(ValidationError);
+    expect(() =>
+      sanitizeFields(COLLECTIONS.golems.fields, { kind: null }),
+    ).toThrow(ValidationError);
+    // Les montants d'un trait, eux, peuvent se répéter.
+    const trait = (balances: unknown) =>
+      sanitizeFields(COLLECTIONS.traits.fields, { balances }).balances;
+    expect(trait([-1, '2', -1])).toEqual([-1, 2, -1]);
+    expect(() => trait(['beaucoup'])).toThrow(ValidationError);
+  });
+
   it('refuse les valeurs invalides', () => {
     expect(() =>
       sanitizeFields(SHEET_FIELDS, { strength: 'beaucoup' }),

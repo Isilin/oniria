@@ -13,6 +13,7 @@ import {
   type SkillType,
   techniqueSummary,
 } from '@/lib/sheet/display';
+import { GOLEM_LISTS, golemCore, golemKindLabel } from '@/lib/sheet/golems';
 import { rootsByType, skillTree } from '@/lib/sheet/skill-tree';
 import type { SheetModel } from '../model';
 import { SubArrow } from '../ornaments';
@@ -218,7 +219,7 @@ export const Skills = ({ model }: { model: SheetModel }) => {
   const { roots, childrenOf } = skillTree(model.sheet.skills);
   const byType = rootsByType(roots, (o) => o.skill);
   return (
-    <Section title="Compétences">
+    <Section title="Compétences" breakBefore>
       {byType.map(({ type, categories }) => {
         const rows = [];
         for (let i = 0; i < categories.length; i += PER_ROW) {
@@ -274,11 +275,42 @@ export const Skills = ({ model }: { model: SheetModel }) => {
   );
 };
 
-/** Sortilèges et Golem. */
+/** Les entrées d'une liste d'un golem, une par ligne. */
+const lines = (entries: string[]) => entries.join('\n');
+
+/** Golems, puis Sortilèges. */
 export const Magic = ({ model }: { model: SheetModel }) => {
   const { sheet } = model;
   return (
     <>
+      <Section title="Golems">
+        <PdfTable<Golem>
+          rows={sheet.golems}
+          empty="Aucun golem."
+          columns={[
+            { label: 'Nom', weight: 1.4, hand: true, value: (x) => x.name },
+            { label: 'Type', width: 72, value: (x) => golemKindLabel(x.kind) },
+            {
+              label: 'Artefacts',
+              weight: 2,
+              hand: true,
+              value: (x) => lines(x.artefacts),
+            },
+            {
+              label: 'Symbioses',
+              weight: 2,
+              hand: true,
+              value: (x) => lines(x.symbioses),
+            },
+            {
+              label: 'Cœurs / Consciences',
+              weight: 2,
+              hand: true,
+              value: (x) => lines(x[GOLEM_LISTS[golemCore(x.kind)]]),
+            },
+          ]}
+        />
+      </Section>
       <Section title="Sortilèges">
         <PdfTable<Spell>
           rows={sheet.spells}
@@ -299,28 +331,6 @@ export const Magic = ({ model }: { model: SheetModel }) => {
             },
             { label: 'Durée', weight: 1, hand: true, value: (x) => x.duration },
             { label: 'Effets', weight: 3, hand: true, value: (x) => x.effect },
-          ]}
-        />
-      </Section>
-      <Section title="Golem">
-        <PdfTable<Golem>
-          rows={sheet.golems}
-          empty="Aucun golem."
-          columns={[
-            { label: 'Nom', weight: 1.2, hand: true, value: (x) => x.name },
-            {
-              label: 'Artefact',
-              weight: 2,
-              hand: true,
-              value: (x) => x.artefact,
-            },
-            {
-              label: 'Symbiose',
-              weight: 2,
-              hand: true,
-              value: (x) => x.symbiosis,
-            },
-            { label: 'Cœur', weight: 2, hand: true, value: (x) => x.heart },
           ]}
         />
       </Section>

@@ -1,6 +1,8 @@
 import useAnchor from '@/lib/hooks/use-anchor';
 import { useCatalog } from '@/lib/hooks/use-catalog';
-import { Box, CircularProgress, Tab, Tabs } from '@mui/material';
+import { GOLEM_PART_KINDS } from '@/lib/sheet/fields';
+import type { GolemPartKind } from '@/lib/sheet/golems';
+import { Box, CircularProgress, Tab, Tabs, Typography } from '@mui/material';
 import LoadError from '../atoms/load-error';
 import TabContent from '../atoms/tab-content';
 import CatalogTable from './catalog-table';
@@ -88,6 +90,68 @@ const PropertyCatalog = () => {
   );
 };
 
+const GOLEM_PART_WORDS: Record<
+  GolemPartKind,
+  { title: string; newName: string; add: string; empty: string }
+> = {
+  ARTEFACT: {
+    title: 'Artefacts de golem',
+    newName: 'Nouvel artefact',
+    add: 'Ajouter un artefact',
+    empty: 'Aucun artefact.',
+  },
+  SYMBIOSIS: {
+    title: 'Symbioses de golem',
+    newName: 'Nouvelle symbiose',
+    add: 'Ajouter une symbiose',
+    empty: 'Aucune symbiose.',
+  },
+  HEART: {
+    title: "Cœurs de golem d'âme",
+    newName: 'Nouveau cœur',
+    add: 'Ajouter un cœur',
+    empty: 'Aucun cœur.',
+  },
+  CONSCIENCE: {
+    title: "Consciences de golem d'esprit",
+    newName: 'Nouvelle conscience',
+    add: 'Ajouter une conscience',
+    empty: 'Aucune conscience.',
+  },
+};
+
+/** Ce que les golems de la fiche proposent, liste par liste. */
+const GolemPartCatalog = () => {
+  const { catalog } = useCatalog();
+  return (
+    <>
+      <Typography variant="body2" color="textSecondary">
+        Les fiches proposent ces éléments pour leurs golems, où chacun peut
+        aussi écrire les siens. Un nouveau nom suit sur les fiches.
+      </Typography>
+      {GOLEM_PART_KINDS.map((kind) => {
+        const words = GOLEM_PART_WORDS[kind];
+        return (
+          <CatalogTable
+            key={kind}
+            title={words.title}
+            path="golem-parts"
+            rows={(catalog?.golemParts ?? []).filter((p) => p.kind === kind)}
+            columns={[
+              { key: 'name', label: 'Nom' },
+              { key: 'description', label: 'Description', type: 'multiline' },
+            ]}
+            newName={words.newName}
+            defaults={{ kind }}
+            addLabel={words.add}
+            emptyLabel={words.empty}
+          />
+        );
+      })}
+    </>
+  );
+};
+
 const AspectCatalog = () => {
   const { catalog } = useCatalog();
   return (
@@ -125,7 +189,10 @@ const RulesCatalog = () => {
   const content = [
     <SkillCatalog key="skills" />,
     <SchemesCatalog key="schemes" />,
-    <EquipmentCatalog key="magic" kinds={['SPELL', 'GOLEM']} />,
+    <>
+      <EquipmentCatalog kinds={['SPELL', 'GOLEM']} />
+      <GolemPartCatalog />
+    </>,
     <>
       <EquipmentCatalog kinds={['MELEE', 'RANGE', 'ARMOR']} />
       <PropertyCatalog />

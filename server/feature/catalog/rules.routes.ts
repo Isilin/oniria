@@ -45,6 +45,12 @@ const RESOURCES: ReadonlyArray<{
     remove: rules.deleteAspect,
   },
   {
+    path: '/golem-parts',
+    create: rules.createGolemPart,
+    update: rules.updateGolemPart,
+    remove: rules.deleteGolemPart,
+  },
+  {
     path: '/properties',
     update: rules.updateProperty,
     remove: rules.deleteProperty,

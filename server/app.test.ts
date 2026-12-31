@@ -805,6 +805,41 @@ describe('tables', () => {
 });
 
 describe('whitelist', () => {
+  it('chaque adresse avec le pseudo et les fiches de son compte', async () => {
+    const user = await prisma.user.create({
+      data: { name: 'Dame Brume', email: 'Brume@Exemple.fr' },
+    });
+    await prisma.sheet.createMany({
+      data: [
+        { userId: user.id, name: 'Lyse', createdAt: new Date(1) },
+        // Cachée aux joueurs, pas au MJ.
+        { userId: user.id, name: 'Corwin', hidden: true },
+      ],
+    });
+    await prisma.whitelist.createMany({
+      data: [{ email: 'brume@exemple.fr' }, { email: 'inconnue@exemple.fr' }],
+    });
+    try {
+      const list = await (await call('/api/whitelist', { as: MJ })).json();
+      const find = (email: string) =>
+        list.find((e: { email: string }) => e.email === email);
+      expect(find('brume@exemple.fr').user).toEqual({
+        id: user.id,
+        name: 'Dame Brume',
+        sheets: [
+          expect.objectContaining({ name: 'Lyse' }),
+          expect.objectContaining({ name: 'Corwin' }),
+        ],
+      });
+      expect(find('inconnue@exemple.fr').user).toBeNull();
+    } finally {
+      await prisma.user.delete({ where: { id: user.id } });
+      await prisma.whitelist.deleteMany({
+        where: { email: { in: ['brume@exemple.fr', 'inconnue@exemple.fr'] } },
+      });
+    }
+  });
+
   it('ajout normalisé, doublon refusé (409), suppression', async () => {
     const added = await call('/api/whitelist', {
       as: MJ,
@@ -960,6 +995,7 @@ describe('catalogue, propriétés, réglages', () => {
       'potentials',
       'potential-types',
       'corpus-types',
+      'golem-parts',
       'aspects',
     ]) {
       expect(await status('POST', path, { name: 'X' }, JOUEUSE), path).toBe(
@@ -1106,7 +1142,11 @@ describe('catalogue, propriétés, réglages', () => {
       {
         kind: 'GOLEM',
         collection: 'golems',
-        data: { artefact: 'Bague', symbiosis: 'Oui', heart: 'Pierre' },
+        data: {
+          kind: 'SPIRIT',
+          artefacts: ['Bague', 'Clef'],
+          consciences: ['Prudence'],
+        },
       },
     ];
     for (const { kind, collection, data } of cases) {
@@ -1138,6 +1178,76 @@ describe('catalogue, propriétés, réglages', () => {
     }
     await prisma.sheet.delete({ where: { id } });
     await prisma.property.delete({ where: { id: property.id } });
+  });
+
+  it('golems : éléments du catalogue, équipement lié', async () => {
+    const send = async (
+      method: string,
+      path: string,
+      body?: unknown,
+      as = MJ,
+    ) => {
+      const res = await call(`/api/${path}`, { as, method, body });
+      return { status: res.status, body: await res.json() };
+    };
+    const sheet = async (name: string) =>
+      (await send('POST', 'sheets', { name }, JOUEUSE)).body.id as string;
+    const mine = await sheet('Golemancienne');
+    const other = await sheet('Voisine');
+    const add = (id: string, collection: string, body: unknown) =>
+      send('POST', `sheets/${id}/${collection}`, body, JOUEUSE);
+
+    const { body: part } = await send('POST', 'golem-parts', {
+      kind: 'ARTEFACT',
+      name: 'Sceau',
+      description: 'Brille.',
+    });
+    // Même nom dans la même liste : refusé ; dans une autre : accepté.
+    const twin = { kind: 'ARTEFACT', name: 'sceau' };
+    expect((await send('POST', 'golem-parts', twin)).status).toBe(409);
+    const heart = await send('POST', 'golem-parts', { ...twin, kind: 'HEART' });
+    expect(heart.status).toBe(200);
+    expect(
+      (await send('POST', 'golem-parts', { kind: 'AILE', name: 'X' })).status,
+    ).toBe(400);
+
+    const { body: golem } = await add(mine, 'golems', {
+      name: 'Veilleur',
+      artefacts: ['Sceau', 'Anneau'],
+    });
+    expect(golem).toMatchObject({ kind: 'SOUL', hearts: [], consciences: [] });
+    const { body: foreign } = await add(other, 'golems', { name: 'Autre' });
+    const six = { artefacts: ['1', '2', '3', '4', '5', '6'] };
+    const golemPath = `sheets/${mine}/golems/${golem.id}`;
+    expect((await send('PATCH', golemPath, six, JOUEUSE)).status).toBe(400);
+
+    // Lié à un golem de la même fiche seulement.
+    for (const collection of ['meleeWeapons', 'rangeWeapons', 'armors']) {
+      const linked = await add(mine, collection, { golemId: golem.id });
+      expect(linked.body, collection).toMatchObject({ golemId: golem.id });
+      expect(
+        (await add(mine, collection, { golemId: foreign.id })).status,
+      ).toBe(400);
+    }
+
+    // Le nouveau nom suit ; déjà écrit à la main, il ne se répète pas.
+    const partPath = `golem-parts/${part.id}`;
+    await send('PATCH', partPath, { name: 'anneau' });
+    const read = async () =>
+      (await send('GET', `sheets/${mine}`, undefined, JOUEUSE)).body;
+    expect((await read()).golems[0].artefacts).toEqual(['anneau']);
+    const used = await send('DELETE', partPath);
+    expect(used.status).toBe(409);
+    expect(used.body.error).toContain('Golemancienne');
+
+    // Sans son golem, l'équipement reste.
+    await send('DELETE', golemPath, undefined, JOUEUSE);
+    const after = await read();
+    expect(after.golems).toEqual([]);
+    expect(after.meleeWeapons).toMatchObject([{ golemId: null }]);
+    expect(await send('DELETE', partPath)).toMatchObject({ status: 200 });
+    await prisma.golemPart.deleteMany();
+    await prisma.sheet.deleteMany({ where: { id: { in: [mine, other] } } });
   });
 
   it('pseudo : le sien seulement, visible sur ses fiches', async () => {

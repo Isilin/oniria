@@ -10,6 +10,7 @@ import { skillLabel } from '@/lib/rules/xp';
 import { HttpError } from '@/lib/server/errors';
 import {
   type FieldSpecs,
+  GOLEM_PART_KINDS,
   readName,
   sanitizeFields,
   SKILL_DEGREES,
@@ -17,11 +18,18 @@ import {
   ValidationError,
 } from '@/lib/sheet/fields';
 
+import {
+  GOLEM_LISTS,
+  type GolemPartKind,
+  mergeEntries,
+} from '@/lib/sheet/golems';
+
 import type { Tx } from './xp';
 
 /**
  * Catalogues de règles que le MJ modifie (page Catalogue) : compétences,
- * potentiels de la Spyrée, types de Corpus, propriétés, aspects.
+ * potentiels de la Spyrée, types de Corpus, éléments de golem, propriétés,
+ * aspects.
  *
  * Une fiche garde un lien vers ces éléments : un renommage la suit, mais on
  * ne supprime pas ce qu'une fiche utilise encore.
@@ -363,6 +371,126 @@ export const updateAspect = (id: string, body: Body) =>
 
 export const deleteAspect = (id: string) =>
   removing(() => prisma.aspect.delete({ where: { id } }));
+
+/* -------------------------------------------------------------------------- */
+/*                                   Golems                                   */
+/* -------------------------------------------------------------------------- */
+
+const GOLEM_PART_FIELDS: FieldSpecs = { description: { type: 'text' } };
+
+/** Même nom dans la même liste (la casse ne compte pas) : refus lisible. */
+const assertNewGolemPart = async (
+  tx: Tx,
+  kind: GolemPartKind,
+  name: string,
+  id?: string,
+) => {
+  const existing = await tx.golemPart.findFirst({
+    where: {
+      kind,
+      name: { equals: name, mode: 'insensitive' },
+      ...(id ? { id: { not: id } } : {}),
+    },
+  });
+  if (existing) throw new HttpError(409, `« ${existing.name} » existe déjà.`);
+};
+
+export const createGolemPart = async (body: Body) => {
+  const name = nameIn(body, false) as string;
+  const kind = GOLEM_PART_KINDS.find((k) => k === body.kind);
+  if (!kind) throw new ValidationError('Type d’élément de golem inconnu.');
+  await assertNewGolemPart(prisma, kind, name);
+  const { description } = sanitizeFields(GOLEM_PART_FIELDS, body);
+  return prisma.golemPart.create({
+    data: { kind, name, description: description as string | null },
+  });
+};
+
+const golemPart = async (tx: Tx, id: string) => {
+  const part = await tx.golemPart.findUnique({ where: { id } });
+  if (!part) throw new HttpError(404, 'Élément de golem introuvable.');
+  return part;
+};
+
+/** Les golems des fiches et les modèles du catalogue qui portent l'élément. */
+const golemPartUses = async (
+  tx: Tx,
+  part: { kind: GolemPartKind; name: string },
+) => {
+  const list = GOLEM_LISTS[part.kind];
+  const [golems, models] = await Promise.all([
+    tx.golem.findMany({
+      where: { [list]: { has: part.name } },
+      include: ON_SHEET,
+    }),
+    tx.equipmentModel.findMany({ where: { kind: 'GOLEM' } }),
+  ]);
+  const entriesOf = (data: unknown) =>
+    ((data as Record<string, unknown>)[list] as string[] | undefined) ?? [];
+  return {
+    list,
+    golems,
+    models: models
+      .map((m) => ({ ...m, entries: entriesOf(m.data) }))
+      .filter((m) => m.entries.includes(part.name)),
+  };
+};
+
+/** Un nouveau nom suit sur les fiches et les modèles, qui ne gardent que lui. */
+export const updateGolemPart = async (id: string, body: Body) => {
+  const name = nameIn(body, true);
+  const { description } = sanitizeFields(GOLEM_PART_FIELDS, body) as {
+    description?: string | null;
+  };
+  return prisma.$transaction(async (tx) => {
+    const part = await golemPart(tx, id);
+    if (name && name !== part.name) {
+      await assertNewGolemPart(tx, part.kind, name, id);
+      const { list, golems, models } = await golemPartUses(tx, part);
+      // Le nouveau nom était peut-être déjà écrit à la main sur le golem.
+      const renamed = (entries: string[]) =>
+        mergeEntries(
+          entries.map((e) => (e === part.name ? name : e)),
+          [],
+          part.kind,
+        );
+      for (const golem of golems) {
+        await tx.golem.update({
+          where: { id: golem.id },
+          data: { [list]: renamed(golem[list]) },
+        });
+      }
+      for (const { id: modelId, data, entries } of models) {
+        await tx.equipmentModel.update({
+          where: { id: modelId },
+          data: { data: { ...(data as object), [list]: renamed(entries) } },
+        });
+      }
+    }
+    return tx.golemPart.update({
+      where: { id },
+      data: {
+        ...(name ? { name } : {}),
+        ...(description !== undefined ? { description } : {}),
+      },
+    });
+  });
+};
+
+export const deleteGolemPart = async (id: string) => {
+  const part = await golemPart(prisma, id);
+  const { golems, models } = await golemPartUses(prisma, part);
+  assertUnused(golems, `« ${part.name} »`);
+  if (models.length) {
+    throw new HttpError(
+      409,
+      `« ${part.name} » : encore sur des modèles du catalogue (${listNames(
+        models.map((m) => m.name),
+      )}).`,
+    );
+  }
+  return removing(() => prisma.golemPart.delete({ where: { id } }));
+};
 
 /* -------------------------------------------------------------------------- */
 /*                           Propriétés d'équipement                          */

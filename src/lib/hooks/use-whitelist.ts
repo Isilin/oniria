@@ -1,4 +1,4 @@
-import { Whitelist } from '@/generated/prisma/browser';
+import type { WhitelistEntry } from '@/lib/db/sheet';
 import { useSnackbar } from 'notistack';
 import useSWR from 'swr';
 import fetcher, { request } from '../helpers/swr';
@@ -18,7 +18,7 @@ export const useWhitelist = () => {
     error,
     isLoading,
     mutate,
-  } = useSWR<Whitelist[]>(URL, fetcher);
+  } = useSWR<WhitelistEntry[]>(URL, fetcher);
 
   const run = async (fn: () => Promise<unknown>, success: string) => {
     try {
@@ -48,7 +48,7 @@ export const useWhitelist = () => {
         () => request('PATCH', `${URL}/${id}`, { email }),
         'Adresse corrigée.',
       ),
-    deleteFromWhitelist: (entry: Whitelist) =>
+    deleteFromWhitelist: (entry: WhitelistEntry) =>
       run(
         () => request('DELETE', `${URL}/${entry.id}`),
         `${entry.email} retirée de la whitelist.`,

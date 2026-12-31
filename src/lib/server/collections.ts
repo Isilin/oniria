@@ -114,6 +114,20 @@ const toPropertiesRelation = (
   };
 };
 
+/** Un équipement ne se lie qu'à un golem de la même fiche, non rayé. */
+const checkGolem = async (
+  tx: Tx,
+  sheetId: string,
+  data: Record<string, unknown>,
+) => {
+  if (!data.golemId) return;
+  const golem = await tx.golem.findFirst({
+    where: { id: String(data.golemId), sheetId, lostAt: null },
+    select: { id: true },
+  });
+  if (!golem) throw new HttpError(400, 'Golem inconnu sur cette fiche.');
+};
+
 /** Les prérequis d'une compétence, tels que les lit la règle. */
 const REQUIRES = {
   requires: { select: { prerequisiteId: true, group: true } },
@@ -414,6 +428,7 @@ export const createItem = async (
       data.level = checkLevel(data.level ?? 1);
       change = spyreeChange(potential.name, 0, data.level as number);
     }
+    await checkGolem(tx, sheetId, data);
     toPropertiesRelation(data, 'connect');
 
     const item = await delegate.create({
@@ -496,6 +511,7 @@ export const updateItem = async (
         );
       }
     }
+    await checkGolem(tx, sheetId, data);
     toPropertiesRelation(data, 'set');
 
     const item = await delegate

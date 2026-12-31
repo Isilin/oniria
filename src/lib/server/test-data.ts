@@ -42,13 +42,14 @@ interface DemoCharacter {
   }[];
   spyree: { potential: string; level: number }[];
   amee: string[];
-  traits: { name: string; balance?: number; inborn: boolean }[];
+  traits: { name: string; balances?: number[]; inborn: boolean }[];
   /** [catégorie, nom] dans l'ordre d'acquisition (prérequis d'abord). */
   skills: [string, string][];
   meleeWeapons: Record<string, unknown>[];
   armors: Record<string, unknown>[];
   items: { name: string; quantity?: number; description?: string }[];
   spells?: Record<string, unknown>[];
+  golems?: Record<string, unknown>[];
   notes?: string;
 }
 
@@ -89,10 +90,15 @@ const LYSE: DemoCharacter = {
   ],
   amee: ["Lumière : l'Espoir"],
   traits: [
-    { name: 'Méfiante', balance: -1, inborn: true },
-    { name: 'Recherchée par une guilde', balance: -2, inborn: true },
-    { name: 'Affinité matière subtile', balance: 1, inborn: true },
-    { name: 'Fidèle de la Lune', balance: 2, inborn: true },
+    { name: 'Méfiante', balances: [-1], inborn: true },
+    { name: 'Recherchée par une guilde', balances: [-2], inborn: true },
+    { name: 'Affinité matière subtile', balances: [1], inborn: true },
+    { name: 'Fidèle de la Lune', balances: [2], inborn: true },
+    {
+      name: 'Réputation de faiseuse de golems',
+      balances: [-1, 1],
+      inborn: true,
+    },
     { name: 'Séquelle du Dédale : claustrophobe', inborn: false },
   ],
   skills: [
@@ -124,6 +130,20 @@ const LYSE: DemoCharacter = {
     { name: 'Besace' },
     { name: 'Fiole de soins', quantity: 2 },
     { name: 'Nécessaire de premiers soins' },
+  ],
+  golems: [
+    {
+      name: 'Veilleur (test)',
+      artefacts: ['Lanterne', 'Bague'],
+      symbioses: ['Alliance'],
+      hearts: ['Pierre'],
+    },
+    {
+      name: 'Murmure (test)',
+      kind: 'SPIRIT',
+      artefacts: ['Masque'],
+      consciences: ['Curiosité', 'Prudence'],
+    },
   ],
   notes: '# Lyse\n\nPersonnage **fictif** créé pour tester l’aperçu.',
 };
@@ -162,10 +182,10 @@ const CORWIN: DemoCharacter = {
   spyree: [],
   amee: ['La Rage rêve'],
   traits: [
-    { name: 'Hanté par les abysses', balance: -3, inborn: true },
-    { name: 'Sanguinaire', balance: -1, inborn: true },
-    { name: 'Résistance naturelle', balance: 2, inborn: true },
-    { name: 'Hache nordique de famille', balance: 2, inborn: true },
+    { name: 'Hanté par les abysses', balances: [-3], inborn: true },
+    { name: 'Sanguinaire', balances: [-1], inborn: true },
+    { name: 'Résistance naturelle', balances: [2], inborn: true },
+    { name: 'Hache nordique de famille', balances: [2], inborn: true },
     { name: 'Héros de Vaille', inborn: false },
   ],
   skills: [
@@ -308,6 +328,7 @@ const createCharacter = async (db: Db, userId: string, c: DemoCharacter) => {
       armors: { create: c.armors },
       items: { create: c.items },
       spells: { create: c.spells ?? [] },
+      golems: { create: c.golems ?? [] },
     },
   });
 

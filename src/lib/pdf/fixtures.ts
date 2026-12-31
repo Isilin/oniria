@@ -342,7 +342,8 @@ export const lyse = (): Sheet => {
         lostAt: null,
         name: 'Curieuse',
         description: 'Ouvre toutes les portes, même celles qui mordent.',
-        balance: 2,
+        balances: [2],
+        balance: null,
         inborn: true,
       },
       {
@@ -352,7 +353,8 @@ export const lyse = (): Sheet => {
         lostAt: null,
         name: 'Distraite',
         description: null,
-        balance: -2,
+        balances: [-3, 1],
+        balance: null,
         inborn: true,
       },
       {
@@ -362,6 +364,7 @@ export const lyse = (): Sheet => {
         lostAt: null,
         name: 'Faveur de la Lune',
         description: 'Une nuit par cycle, la lune répond.',
+        balances: [],
         balance: null,
         inborn: false,
       },
@@ -370,6 +373,38 @@ export const lyse = (): Sheet => {
       ...s,
       sheetId,
     })),
+    golems: [
+      {
+        id: 'golem-veilleur',
+        createdAt: at(1),
+        sheetId,
+        lostAt: null,
+        name: 'Le Veilleur',
+        kind: 'SOUL',
+        artefacts: ['Régénérative', 'Spirituelle', 'Lanterne', 'Bague', 'Clef'],
+        symbioses: ['Alliance'],
+        hearts: ['Nécrotique', 'Pierre'],
+        consciences: [],
+        artefact: null,
+        symbiosis: null,
+        heart: null,
+      },
+      {
+        id: 'golem-murmure',
+        createdAt: at(2),
+        sheetId,
+        lostAt: null,
+        name: 'Murmure',
+        kind: 'SPIRIT',
+        artefacts: [],
+        symbioses: ['Écho'],
+        hearts: [],
+        consciences: ['Curiosité', 'Prudence'],
+        artefact: null,
+        symbiosis: null,
+        heart: null,
+      },
+    ],
     spells: [
       {
         id: id('spell'),
@@ -391,6 +426,7 @@ export const lyse = (): Sheet => {
         sheetId,
         lostAt: null,
         name: 'Dague de verre',
+        golemId: 'golem-veilleur',
         damage: 3,
         extend: 1,
         bulk: 5,
@@ -405,6 +441,7 @@ export const lyse = (): Sheet => {
     rangeWeapons: [
       {
         ...equipment,
+        golemId: null,
         id: id('range'),
         createdAt: at(1),
         sheetId,
@@ -428,6 +465,7 @@ export const lyse = (): Sheet => {
     armors: [
       {
         ...equipment,
+        golemId: null,
         id: id('armor'),
         createdAt: at(1),
         sheetId,
