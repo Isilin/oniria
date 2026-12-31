@@ -1,4 +1,5 @@
-import { PropsWithChildren, useSyncExternalStore } from 'react';
+import { useSlot } from '@/lib/hooks/use-slot';
+import { PropsWithChildren } from 'react';
 import { createPortal } from 'react-dom';
 
 interface Props {
@@ -9,20 +10,12 @@ interface Props {
   side: 'start' | 'title' | 'end';
 }
 
-// L'emplacement fait partie de la barre du haut, rendue avant la page : rien
-// à écouter, il suffit de le lire une fois hydraté.
-const subscribe = () => () => {};
-
 /**
  * Place un contrôle de la page dans la barre du haut : une seule barre fine
  * (retour, ONIRIA, affichage, ⋯) au lieu d'une ligne de plus sous elle.
  */
 const HeaderSlot = ({ side, children }: PropsWithChildren<Props>) => {
-  const target = useSyncExternalStore(
-    subscribe,
-    () => document.getElementById(`header-${side}`),
-    () => null,
-  );
+  const target = useSlot(`header-${side}`);
 
   return target ? createPortal(children, target) : null;
 };

@@ -99,6 +99,8 @@ export const MOTION = {
   arrive: 280,
   /** Une valeur qui s'écrit. */
   write: 420,
+  /** Une feuille qui tourne : d'une fiche à l'autre d'une table. */
+  turn: 700,
   /** L'encre qui sèche (aperçu validé). */
   dry: 600,
 } as const;
@@ -416,12 +418,89 @@ export const createOniriaTheme = (density: Density = 'comfortable') => {
             },
             to: { opacity: 1, transform: 'none' },
           },
-          // Bascule Jour / Nuit (View Transitions) : un fondu enchaîné.
+          // Deux View Transitions seulement, chacune annoncée par un attribut :
+          // `data-light` (theme-switch.tsx) et `data-turn` (use-page-turn.ts).
+          // Celles que le routeur rejoue de lui-même ne montrent rien.
+          ':root:not([data-light], [data-turn])': {
+            viewTransitionName: 'none',
+          },
+          // Bascule Jour / Nuit : un fondu enchaîné.
           '::view-transition-old(root), ::view-transition-new(root)': {
             animationDuration: '450ms',
             animationTimingFunction: 'ease-out',
           },
+          // D'une fiche à l'autre d'une table (use-page-turn.ts) : la feuille se
+          // soulève par le bas, s'enroule et découvre la suivante ; vers
+          // l'arrière, la précédente se déroule et se pose. Autour, rien ne
+          // bouge. La bougie est captée à part : elle éclaire aussi la page
+          // qui tourne. Les images de la courbe sont dans lib/page-turn.ts.
+          'html[data-turn] #leaf': { viewTransitionName: 'oniria-leaf' },
+          'html[data-turn] #leaf-fold': {
+            display: 'block',
+            viewTransitionName: 'oniria-fold',
+          },
+          'html[data-turn] body::before': {
+            viewTransitionName: 'oniria-halo',
+          },
+          'html[data-turn] body::after': {
+            viewTransitionName: 'oniria-shade',
+          },
+          'html[data-turn]::view-transition': { pointerEvents: 'none' },
+          'html[data-turn]::view-transition-group(*)': { animation: 'none' },
+          'html[data-turn]::view-transition-old(*)': {
+            animation: 'none',
+            opacity: 0,
+          },
+          'html[data-turn]::view-transition-new(*)': {
+            animation: 'none',
+            mixBlendMode: 'normal',
+          },
+          'html[data-turn]::view-transition-old(oniria-leaf), html[data-turn]::view-transition-new(oniria-leaf)':
+            { opacity: 1 },
+          'html[data-turn]::view-transition-old(oniria-leaf)': {
+            translate: '0 var(--turn-shift, 0)',
+          },
+          'html[data-turn="next"]::view-transition-old(oniria-leaf)': {
+            zIndex: 1,
+            animation: `oniria-leaf-front ${MOTION.turn}ms linear both`,
+          },
+          'html[data-turn="prev"]::view-transition-new(oniria-leaf)': {
+            animation: `oniria-leaf-front ${MOTION.turn}ms linear reverse both`,
+          },
+          // Le verso rabattu : son ombre, sa forme, puis le papier et la
+          // lumière sur l'arrondi. Trois calques d'une image vide (#leaf-fold).
+          'html[data-turn]::view-transition-group(oniria-fold)': {
+            filter: 'drop-shadow(0 8px 22px rgba(0, 0, 0, 0.38))',
+          },
+          'html[data-turn]::view-transition-image-pair(oniria-fold)': {
+            animation: `oniria-leaf-back ${MOTION.turn}ms linear both`,
+          },
+          'html[data-turn]::view-transition-new(oniria-fold)': {
+            opacity: 1,
+            // Le pli est à 80px du bord droit du calque.
+            top: '-75vmax',
+            left: 'calc(80px - 130vmax)',
+            width: '130vmax',
+            height: '150vmax',
+            transformOrigin: 'calc(100% - 80px) 50%',
+            backgroundColor: theme.vars.palette.background.paper,
+            backgroundImage: `linear-gradient(to left, rgba(0, 0, 0, 0.42) 60px, rgba(0, 0, 0, 0.2) calc(80px + var(--turn-r) * 0.25), rgba(255, 255, 255, 0.2) calc(80px + var(--turn-r) * 0.8), rgba(255, 255, 255, 0.08) calc(80px + var(--turn-r) * 1.3), rgba(0, 0, 0, 0.09) calc(80px + var(--turn-r) * 2.6), rgba(255, 255, 255, 0.14) calc(80px + var(--turn-r) * 4.4), rgba(0, 0, 0, 0.06) calc(80px + var(--turn-r) * 6.6), rgba(255, 255, 255, 0.06) calc(80px + var(--turn-r) * 9)), ${PAPER_GRAIN}`,
+            animation: `oniria-leaf-light ${MOTION.turn}ms linear both`,
+          },
+          'html[data-turn="prev"]::view-transition-image-pair(oniria-fold), html[data-turn="prev"]::view-transition-new(oniria-fold)':
+            { animationDirection: 'reverse' },
+          // La page découverte est déjà écrite : son onglet n'apparaît pas.
+          'html[data-turn] [role="tabpanel"]': { animationDelay: '-1s' },
           '@media (prefers-reduced-motion: reduce)': {
+            // La nouvelle fiche se fond sur l'ancienne, sans tourner.
+            'html[data-turn] #leaf-fold': { display: 'none' },
+            'html[data-turn]::view-transition-old(oniria-leaf)': {
+              zIndex: 'auto',
+              animation: 'none',
+            },
+            'html[data-turn]::view-transition-new(oniria-leaf)': {
+              animation: `oniria-fade ${MOTION.state}ms ease-out both`,
+            },
             '.oniria-write': { animation: 'none' },
             // Billets et dialogues : un fondu, sans glissement ni rotation.
             '.notistack-MuiContent, .MuiDialog-paper': {

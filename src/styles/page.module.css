@@ -8,13 +8,27 @@
   padding: 24px 24px 40px;
 }
 
+.book {
+  position: relative;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* La tranche de la feuille, à droite : les marque-pages y dépassent, posés
+   sur la table et non sur le papier. */
+.edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  z-index: 1;
+}
+
 .leaf {
   position: relative;
   isolation: isolate;
   width: 100%;
-  max-width: 1400px;
   min-height: calc(100svh - 64px);
-  margin: 0 auto;
   padding: 0 40px 28px 68px;
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -47,6 +61,19 @@
   box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.4);
 }
 
+/* Vide et invisible : theme.ts en habille l'image pendant que la page tourne. */
+.fold {
+  display: none;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* La place des marque-pages, quand il y en a. */
+.page:has(.edge:not(:empty)) {
+  padding-right: 44px;
+}
+
 /* Dès 900 px : la feuille prend la place, pour les colonnes tapées. */
 @media (min-width: 900px) {
   .page {
@@ -66,7 +93,7 @@
 /* Grand écran : la feuille s'élargit, pour que les tableaux de l'inventaire
    (quinze colonnes pour une arme de tir) tiennent sans défiler. */
 @media (min-width: 1800px) {
-  .leaf {
+  .book {
     max-width: 1680px;
   }
 }
@@ -100,6 +127,9 @@
 @media (max-width: 600px) {
   .page {
     padding: 0;
+  }
+  .page:has(.edge:not(:empty)) {
+    padding-right: 30px;
   }
   .leaf {
     min-height: 100svh;

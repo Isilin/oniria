@@ -88,7 +88,7 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
 - Add characters to a table, remove them, and rename the table.
 - An overview table shows each character's Santé, Équilibre, Éclat, Maï, Initiative, Protection, Encombrement, Dégâts and remaining XP. It also shows status chips: "à valider", "en création" and "écart".
 - The MJ can distribute XP to several characters at once.
-- Above a sheet, the MJ sees the characters of its table and opens the next one in a click, on the same tab. A sheet at several tables lets the MJ choose which one to browse.
+- On the edge of a sheet, the MJ sees the characters of its table as bookmarks and turns to another one in a click, on the same tab. A sheet at several tables lets the MJ choose which one to browse.
 
 **Personalisation**
 

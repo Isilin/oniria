@@ -35,7 +35,11 @@ const ThemeSwitch = () => {
     const apply = () => flushSync(() => setMode(value));
     const quiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (document.startViewTransition && !quiet) {
-      document.startViewTransition(apply);
+      const { dataset } = document.documentElement;
+      dataset.light = '';
+      void document.startViewTransition(apply).finished.finally(() => {
+        delete dataset.light;
+      });
     } else {
       apply();
     }
