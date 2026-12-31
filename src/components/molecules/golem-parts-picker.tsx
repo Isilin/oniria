@@ -93,11 +93,16 @@ const GolemPartsPicker = ({
   };
 
   return (
-    <Autocomplete<string, true, false, true>
+    <Autocomplete<string, true, true, true>
       multiple
       freeSolo
+      disableClearable
       size="small"
-      sx={{ minWidth: 176 }}
+      sx={{
+        minWidth: 176,
+        // Passe à la ligne plutôt que de couper « Ajouter ».
+        '& .MuiAutocomplete-inputRoot .MuiAutocomplete-input': { minWidth: 72 },
+      }}
       options={parts.filter((p) => p.kind === kind).map((p) => p.name)}
       filterSelectedOptions
       getOptionDisabled={() => full}
