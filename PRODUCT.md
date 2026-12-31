@@ -20,7 +20,7 @@ One private group playing Oniria, a French tabletop RPG.
 
   The MJ can also hide a sheet (an NPC, usually) and share it with everyone, with chosen players, or with the players of chosen tables. A sheet the MJ creates starts hidden unless they untick the box. To a player who can't see it, a hidden sheet doesn't exist: it is absent from the list, and its address and PDF answer "not found".
 
-  The MJ also manages the whitelist of allowed Google accounts and the Tables de jeu.
+  The MJ also manages the whitelist of allowed Google accounts (each address with the player's nickname and sheets) and the Tables de jeu.
 
 Each player picks their own screen setup, and the product doesn't target any device in particular.
 
@@ -53,7 +53,7 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
 
 ## Capabilities and Constraints
 
-**Sheet (5 tabs)**
+**Sheet (6 tabs)**
 
 - **Caractéristiques:**
   - a character plate: portrait (or the name's initial on a tinted moon), name, player and table, Âge, Aspect, Devenir;
@@ -61,17 +61,17 @@ The app isn't a generic sheet builder or a public product. It implements Oniria 
   - Caractères (Le Corps, L'Esprit, L'Âme, four stats each; the XP invested per group shows on hover);
   - Facultés (La Chair, La Pensée, Le Lien, with margins and Corpus bonuses);
   - Combat (Dégâts, Initiative, Impact, Impulsion, Conduction, Protection, Encombrement);
-  - Expérience (Éprouver, Apprendre, Vivre).
+  - Expériences (Éprouver, Apprendre, Vivre).
   - From 1200px wide, Caractères, Facultés and Combat sit side by side, so everything used in play fits on one screen.
-- **Traits:** innate traits, each with a balance (the total must come to 0), and acquired traits (after-effects, renown, divine favours, notable objects gained during play).
-- **Schémas & Compétences:**
+- **Compétences:** Générales, Spyrales and Martiales, as a tree (Base → Principe → Maîtrise or Technique, plus Enchaînement), with prerequisites.
+- **Schémas:**
   - the Corpus (typed aspects with an optional bonus on a stat or on Santé);
   - La Spyrée (potentials ranked I to V);
   - L'Âmée;
-  - Compétences Générales, Spyrales and Martiales, as a tree (Base → Principe → Maîtrise or Technique, plus Enchaînement), with prerequisites;
-  - Sortilèges;
-  - Golems.
-- **Inventaire:** melee weapons, ranged weapons, armour (with properties, prerequisites and quality, and a "porté" toggle that feeds Protection and Encombrement), and objects. The MJ can add new equipment properties from this tab.
+  - Golems, of two kinds: golem d'âme (artefacts, symbioses, cœurs) and golem d'esprit (artefacts, symbioses, consciences), up to five of each and never the same one twice, picked from the MJ's catalogue or written freely;
+  - Sortilèges.
+- **Traits:** innate traits, each with one or more amounts ("-1/+2"; they all count, and the total over the innate traits must come to 0), and acquired traits (after-effects, renown, divine favours, notable objects gained during play).
+- **Inventaire:** melee weapons, ranged weapons, armour (with properties, prerequisites and quality, and a "porté" toggle that feeds Protection and Encombrement), and objects. A weapon or an armour can be linked to one of the sheet's golems. The MJ can add new equipment properties from this tab.
 - **Notes:** a markdown editor, loaded only when the tab opens, that saves when the player leaves it.
 
 **Experience**

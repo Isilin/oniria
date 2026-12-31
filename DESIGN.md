@@ -352,14 +352,15 @@ The sheet is one column, up to 1400px wide, centred on the table. The page gutte
 
 Order, top to bottom: the title band (back, page title, moon phases, ONIRIA, display settings, ⋯), for the MJ the table and its characters on one wrapping line (the table typed, the names handwritten, the open one underlined in blue ink), the character plate, the Existences box, which sticks to the top on every tab, then the tabs and their content. The Caractéristiques tab is a ruled grid:
 - **xs:** one column (Caractères, Facultés, Combat, Expérience).
-- **md (900px):** Caractères and Facultés stacked on the left, Combat in a 210px column on the right, Expérience below.
+- **md (900px):** Caractères and Facultés stacked on the left, Combat in a 210px column on the right, Expériences below.
 - **From 1440px:** three columns (1.2fr / 1fr / 210px), so Caractères, Facultés and Combat sit on one screen with the Existences box.
 
 Columns are separated by a 1px printed rule with 24px inner padding.
 
 The other tabs follow the same structure: sections on the paper, one after the other, 32px apart (4 spacing units), each under its stamped heading. Inside a section, groups (Le Corpus, La Spyrée, Générales…) sit under a typed group title, 4 units apart, and the table, list or tree follows tightly.
-- **Traits:** Traits innés, then Traits acquis (the line explaining acquired traits sits under its heading).
-- **Schémas & Compétences:** Schémas (Corpus beside Spyrée and Âmée from lg), Compétences (one column, two from 900px, three from 1200px, so a skill tree never runs on 240px), then Sortilèges and Golem side by side from lg.
+- **Compétences:** one column, two from 900px, three from 1200px, so a skill tree never runs on 240px.
+- **Schémas:** Schémas (Corpus beside Spyrée and Âmée from lg), then Golems, then Sortilèges, each at full width.
+- **Traits:** Traits innés, then Traits acquis (the line explaining acquired traits sits under its heading). The amounts of an innate trait are one handwritten field, separated by "/".
 - **Inventaire:** a typed line with what the worn equipment gives to combat (Dégâts, Protection, Encombrement), then Armes de mêlée, Armes de tir, Armures, Objets.
 
 Tables keep a handwritten name readable: the name column never narrows below 9rem, so a name takes two lines at most; when columns run out of room, the table scrolls sideways instead. In a skill tree, the degree chip leads and the row menu stays at the end of the line; only the name and its précision wrap.
@@ -447,6 +448,7 @@ Every dialog that ends in a choice is an `ActionDialog`: the stamped title, its 
 - **Optional fields.** An optional detail that is still empty (the precision of a skill) shows only a small circled "+" in pale ink, with its action in a tooltip. Once written, it reads "+ les lunes jumelles": a printed "+", then the handwriting.
 - **Handwritten fields.** An editable value reads as handwriting on a printed field line. On hover or focus, a dashed underline and a small pencil appear. On touch there is no pencil, only a dotted underline. Enter or a click opens a standard text field in the same hand, at the same place. Escape cancels; blur commits.
 - **Inputs everywhere** (dialogs, whitelist, selects) are handwritten in blue ink, with a printing-ink underline (55% at rest, full on hover). Outlined inputs use a 45% printing-ink border.
+- **Entry lists** (the artefacts, symbioses, cœurs and consciences of a golem): small chips on a field line with "Ajouter" after them and a typed "2 sur 5" below. An entry from the MJ's catalogue is typed, with its description in a tooltip; one written on the sheet is handwritten. A text left without Enter is kept, like any other field; when the list is full, an entry must go before another comes in. There is no "clear all" cross.
 - **Limits.** A field stops at what the server keeps: 200 characters for a short field (name, Aspect, label), 100 000 for a text (notes, descriptions), 2048 for the portrait's address, 254 for an email, 40 for a player's nickname. Short fields lose their surrounding spaces; a sheet name made of spaces becomes "Sans nom", and a table cannot be renamed to nothing.
 
 ### Navigation
@@ -547,8 +549,8 @@ The notes editor always uses its light theme. It has a printed toolbar with a pr
 A sheet, or every sheet of a table, can leave the app as a PDF (`src/lib/pdf/`). It is the same notebook page, printed on A4:
 - **Paper and furniture:** plain Jour paper (no grain), the double printed frame, the red margin, the title band (fleurons, stamped title, moon-phase frieze, ONIRIA) and a footer with the character's name in the hand and "p. N / M" typed, numbered per sheet. Raw colours come from `src/theme/palette.ts`; translucent inks are pre-blended on the paper.
 - **Scale:** 1px on screen ≈ 0.6pt. The three scripts keep their roles: the hand (Caveat) for what the player wrote, the typewriter (Courier Prime, roman only) for what the rules compute and for catalogue names, the stamp (Special Elite) for titles.
-- **Page one is the play page:** the plate (portrait or tint moon with the initial, tint wash as a flat radial gradient, second frame when transcendent), the Existences box with its planets (same geometry as the screen, `src/lib/sky.ts`), Caractères and Facultés beside a Combat column, then Expérience with its bars and notes (creation steps, reset, consistency check, without buttons).
-- **Then the tabs, in screen order,** from a new page: Traits, Schémas, Compétences (types stacked, three categories per row, the tree indented), Sortilèges, Golem, Inventaire (ranged weapons as one block per weapon, like on a phone), Notes (on a new page when not empty, same notebook rhythm on 18pt lines) and the full XP history, batches expanded, its header repeated on each page.
+- **Page one is the play page:** the plate (portrait or tint moon with the initial, tint wash as a flat radial gradient, second frame when transcendent), the Existences box with its planets (same geometry as the screen, `src/lib/sky.ts`), Caractères and Facultés beside a Combat column, then Expériences with its bars and notes (creation steps, reset, consistency check, without buttons).
+- **Then the tabs, in screen order,** from a new page: Compétences (types stacked, three categories per row, the tree indented), Schémas, Golems (one entry per line), Sortilèges, Traits, Inventaire (ranged weapons as one block per weapon, like on a phone; a linked golem is a chip among the properties), Notes (on a new page when not empty, same notebook rhythm on 18pt lines) and the full XP history, batches expanded, its header repeated on each page.
 - **A table's export** opens on a cover: the table's name in the hand, the number of characters, the export date, and the overview table with its chips; each name links to its sheet.
 - **Never split a row:** table rows, stat rows and play-page blocks stay whole; a heading never ends a page.
 - **Struck elements** print as on screen: the row pales, a 0.9pt erreur line crosses it, "N XP perdus" sits under its first column when XP was lost; struck characteristic points print struck in erreur before the value; the XP bars show the lost part hatched in erreur.

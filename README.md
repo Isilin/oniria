@@ -9,18 +9,19 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
 
 ## Fonctionnalités
 
-- **Fiche de personnage** en 5 onglets :
+- **Fiche de personnage** en 6 onglets :
   - _Caractéristiques_ : Visage (nom, âge, Maï, aspect, devenir), Caractères,
-    Facultés, Existences (santé, équilibre, éclat), Expérience (éprouver,
+    Facultés, Existences (santé, équilibre, éclat), Expériences (éprouver,
     apprendre, vivre ; voir [Expérience](#expérience)).
-  - _Traits_ : innés (avec balance et contrôle d'équilibre) et acquis.
-  - _Schémas & Compétences_ : Corpus, Spyrée, Âmée, compétences Générales /
-    Spyrales / Martiales en arbre (compétence › base › principe › maîtrise ou
-    technique), avec le type, la condition et l'effet de chaque technique ;
-    Sortilèges, Golems.
+  - _Compétences_ : Générales / Spyrales / Martiales, en arbre (compétence ›
+    base › principe › maîtrise ou technique), avec le type, la condition et
+    l'effet de chaque technique.
+  - _Schémas_ : Corpus, Spyrée, Âmée, [Golems](#golems), Sortilèges.
+  - _Traits_ : innés et acquis. Un trait inné porte un ou plusieurs montants
+    (« -1/+2 ») : tous valent, et le total des traits innés doit faire 0.
   - _Inventaire_ : armes de mêlée, armes de tir, armures, objets ; une ligne
     peut être pré-remplie depuis le catalogue du MJ, comme un sortilège ou un
-    golem.
+    golem. Une arme ou une armure peut être liée à un golem de la fiche.
   - _Notes_ : éditeur Markdown.
 - **Droits** : chacun·e modifie ses fiches, consulte celles des autres en
   lecture seule ; les MJ (rôle `ADMIN`) modifient tout.
@@ -42,11 +43,13 @@ SWR ; serveur Hono, Prisma 7 + PostgreSQL, connexion Google (Arctic).
   sur la page d'accueil (40 caractères au plus). C'est lui qu'on voit sur les
   fiches, les tables, le journal d'XP et les PDF.
 - **Whitelist** (MJ) : seules les adresses whitelistées peuvent se connecter.
+  Sous chaque adresse, le pseudo du compte et ses fiches.
 - **Catalogue** (MJ) : tout ce que la fiche propose, à ajouter, modifier ou
   supprimer (page `/catalogue`) : compétences et leurs prérequis, types de
   Corpus, potentiels de la Spyrée et leurs types, modèles d'armes, d'armures,
-  de sortilèges et de golems, propriétés d'équipement, aspects. Les listes de
-  sortilèges, de golems et d'aspects sont vides au départ : c'est au MJ de les
+  de sortilèges et de golems, artefacts, symbioses, cœurs et consciences de
+  golem, propriétés d'équipement, aspects. Les listes de sortilèges, de golems,
+  d'éléments de golem et d'aspects sont vides au départ : c'est au MJ de les
   remplir. Ce qu'une fiche utilise encore ne se supprime pas.
 - **Règles du conflit** : aide de jeu ouverte depuis la carte Combat
   (manœuvres, compétences martiales, tableau d'avantage).
@@ -156,6 +159,22 @@ n'est pas bon, c'est-à-dire quand la valeur des parties validées diffère de
 l'XP enregistrée pour elles (par exemple une fiche reprise de l'ancienne
 version, dont les dépenses ne sont pas détaillées) ; un reset complet
 recalcule tout.
+
+### Golems
+
+Un golem est **d'âme** (artefacts, symbioses, cœurs) ou **d'esprit**
+(artefacts, symbioses, consciences) : cinq de chaque au plus, chacun une seule
+fois. Changer de type garde les cœurs ou les consciences déjà écrits ; ils
+reviennent avec leur type.
+
+Chaque élément se choisit dans le catalogue du MJ, qui donne sa description en
+infobulle, ou s'écrit librement sur la fiche sans entrer dans le catalogue. La
+fiche garde le **nom** : renommer un élément du catalogue le renomme aussi sur
+les fiches, et un élément encore utilisé ne se supprime pas.
+
+Une arme ou une armure se lie à un golem depuis l'inventaire (un seul par
+équipement, plusieurs équipements par golem). Supprimer le golem garde
+l'équipement et retire le lien.
 
 ### Éléments rayés
 
