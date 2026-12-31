@@ -106,7 +106,7 @@ Fiche **complète** : toutes les listes sont remplies.
 
 ---
 
-Un lien : <https://oniria.isilinbn.fr>, et une image :
+Une image :
 
 ![Une image de test](/default.png)
 `;
@@ -654,6 +654,14 @@ export const DEMO_SHEETS: DemoSheet[] = [
     fields: { name: null },
     stats: stats(25),
     notes: 'Fiche sans nom, hors de toute table.',
+  },
+  {
+    id: 'test-cas-notes-lien',
+    owner: 'joueur',
+    fields: { name: 'Perle (test, lien dans les notes)', tint: 'nacre' },
+    stats: stats(25),
+    notes:
+      'Ces notes contiennent un lien vers [Oniria](https://oniria.isilinbn.fr) : elles doivent s’afficher en entier.',
   },
   {
     id: 'test-cas-cachee',
