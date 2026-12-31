@@ -14,9 +14,6 @@ export const GOLEM_KIND_OPTIONS: { value: GolemKind; label: string }[] = [
   { value: 'SPIRIT', label: "Golem d'esprit" },
 ];
 
-export const golemKindLabel = (kind: string) =>
-  GOLEM_KIND_OPTIONS.find((o) => o.value === kind)?.label ?? '-';
-
 /** La liste d'un golem que remplit chaque sorte d'entrée du catalogue. */
 export const GOLEM_LISTS = {
   ARTEFACT: 'artefacts',
@@ -37,6 +34,14 @@ export const GOLEM_PART_LABELS: Record<GolemPartKind, string> = {
 /** Ce qui anime le golem : ses cœurs, ou ses consciences. */
 export const golemCore = (kind: string | null | undefined): GolemPartKind =>
   kind === 'SPIRIT' ? 'CONSCIENCE' : 'HEART';
+
+/**
+ * La colonne de ce qui anime le golem porte le titre de son type : « Cœurs »
+ * ou « Consciences ».
+ */
+export const GOLEM_CORE_LABELS = GOLEM_KIND_OPTIONS.map(
+  (o) => GOLEM_PART_LABELS[golemCore(o.value)],
+);
 
 const sameName = (a: string, b: string) =>
   a.localeCompare(b, 'fr', { sensitivity: 'accent' }) === 0;

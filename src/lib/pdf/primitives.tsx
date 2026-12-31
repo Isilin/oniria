@@ -17,6 +17,9 @@ export type Style = NonNullable<ComponentProps<typeof View>['style']>;
 export const isBlank = (value: unknown) =>
   value === null || value === undefined || String(value).trim() === '';
 
+/** Place à garder sous un titre de section, qui ne finit jamais une page. */
+export const HEADING_PRESENCE = 70;
+
 /**
  * Titre de section : sphère armillaire, titre frappé au tampon, filet
  * courant. Jamais seul en bas de page.
@@ -34,7 +37,7 @@ export const SectionHeading = ({
 }) => (
   <View
     style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 7 }}
-    minPresenceAhead={70}
+    minPresenceAhead={HEADING_PRESENCE}
     wrap={false}
     break={breakBefore}
   >
@@ -52,11 +55,16 @@ export const SectionHeading = ({
   </View>
 );
 
+const SECTION_GAP = 16;
+
 /**
  * Une section de la fiche : son titre, puis son contenu. Le titre et le
  * contenu sont frères des autres sections, sans bloc commun : react-pdf ne
  * renvoie pas à la page suivante le premier élément d'un bloc, et le titre
  * resterait seul en bas de page malgré `minPresenceAhead`.
+ *
+ * La marge du bas ne compte pas dans la place demandée : un contenu qui tient
+ * sur la page, sa marge non, partirait sinon à la page suivante sans son titre.
  */
 export const Section = ({
   title,
@@ -75,7 +83,12 @@ export const Section = ({
     <SectionHeading title={title} breakBefore={breakBefore}>
       {heading}
     </SectionHeading>
-    <View style={[{ marginBottom: 16 }, style ?? {}]}>{children}</View>
+    <View
+      style={[style ?? {}, { marginBottom: SECTION_GAP }]}
+      minPresenceAhead={-SECTION_GAP}
+    >
+      {children}
+    </View>
   </>
 );
 

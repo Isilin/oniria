@@ -12,6 +12,7 @@ import {
   KIND_LABELS,
 } from '@/lib/sheet/equipment-models';
 import {
+  GOLEM_CORE_LABELS,
   GOLEM_KIND_OPTIONS,
   GOLEM_LISTS,
   GOLEM_PART_LABELS,
@@ -208,7 +209,15 @@ const KindTable = ({ kind }: { kind: EquipmentKind }) => {
   const golemParts = [
     golemColumn(GOLEM_PART_LABELS.ARTEFACT, () => 'ARTEFACT'),
     golemColumn(GOLEM_PART_LABELS.SYMBIOSIS, () => 'SYMBIOSIS'),
-    golemColumn('Cœurs / Consciences', (row) => golemCore(row.kind as string)),
+    {
+      ...golemColumn(GOLEM_CORE_LABELS[0], (row) =>
+        golemCore(row.kind as string),
+      ),
+      variants: {
+        labels: GOLEM_CORE_LABELS,
+        of: (row: ModelRow) => GOLEM_PART_LABELS[golemCore(row.kind as string)],
+      },
+    },
   ];
 
   return (

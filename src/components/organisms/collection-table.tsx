@@ -32,6 +32,12 @@ type Row = { id: string } & Record<string, unknown>;
 export interface Column<R extends Row> {
   key: keyof R & string;
   label: string;
+  /**
+   * Titre qui dépend de la ligne (Cœurs ou Consciences d'un golem) : les
+   * lignes de même titre se suivent, sous leur propre en-tête, dans l'ordre
+   * de `labels`.
+   */
+  variants?: { labels: string[]; of: (row: R) => string };
   type?: 'text' | 'number' | 'multiline' | 'boolean' | 'select';
   options?: { value: string; label: string }[];
   /** Pour un `select` : pas de choix vide. */
@@ -198,16 +204,26 @@ function CollectionTable<R extends Row>({
     );
   };
 
-  const columnLabel = (column: Column<R>) =>
-    column.tooltip ? (
+  /** Le titre d'une colonne, celui de la ligne quand il en dépend. */
+  const columnLabel = (column: Column<R>, row?: R) => {
+    const text = (row && column.variants?.of(row)) ?? column.label;
+    return column.tooltip ? (
       <Tooltip title={column.tooltip} arrow>
-        <span style={{ textDecoration: 'underline dotted' }}>
-          {column.label}
-        </span>
+        <span style={{ textDecoration: 'underline dotted' }}>{text}</span>
       </Tooltip>
     ) : (
-      column.label
+      text
     );
+  };
+
+  // Un groupe par titre variable ; un seul, avec toutes les lignes, sinon.
+  const variants = columns.find((c) => c.variants)?.variants;
+  const groups = variants
+    ? variants.labels
+        .map((l) => rows.filter((row) => variants.of(row) === l))
+        .filter((group) => group.length > 0)
+    : [rows];
+  const ordered = groups.flat();
 
   const label = (row: R) =>
     (itemLabel?.(row) ?? (row.name as string)) || 'cet élément';
@@ -307,7 +323,7 @@ function CollectionTable<R extends Row>({
           </Typography>
         </Box>
       )}
-      {rows.map((row) => (
+      {ordered.map((row) => (
         <Box
           component="li"
           key={row.id}
@@ -363,7 +379,7 @@ function CollectionTable<R extends Row>({
                     color="textSecondary"
                     sx={{ display: 'block' }}
                   >
-                    {columnLabel(column)}
+                    {columnLabel(column, row)}
                   </Typography>
                   <Box component="dd" sx={{ m: 0 }}>
                     {renderCell(row, column)}
@@ -375,6 +391,31 @@ function CollectionTable<R extends Row>({
         </Box>
       ))}
     </Box>
+  );
+
+  /** L'en-tête d'un groupe ; ceux d'après le premier sont dans le corps. */
+  const headerRow = (group: R[], inBody = false) => (
+    <TableRow key={`header-${group[0]?.id}`}>
+      {columns.map((column) => (
+        <TableCell
+          key={column.key}
+          variant="head"
+          component="th"
+          scope="col"
+          align={column.align}
+          sx={{
+            width: column.width,
+            minWidth:
+              column.minWidth ??
+              (column.key === 'name' ? NAME_MIN_WIDTH : undefined),
+            ...(inBody && { pt: 3 }),
+          }}
+        >
+          {columnLabel(column, group[0])}
+        </TableCell>
+      ))}
+      {hasActions && <TableCell variant="head" sx={{ width: 40 }} />}
+    </TableRow>
   );
 
   return (
@@ -397,25 +438,7 @@ function CollectionTable<R extends Row>({
       ) : (
         <TableContainer>
           <Table size="small">
-            <TableHead>
-              <TableRow>
-                {columns.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    align={column.align}
-                    sx={{
-                      width: column.width,
-                      minWidth:
-                        column.minWidth ??
-                        (column.key === 'name' ? NAME_MIN_WIDTH : undefined),
-                    }}
-                  >
-                    {columnLabel(column)}
-                  </TableCell>
-                ))}
-                {hasActions && <TableCell sx={{ width: 40 }} />}
-              </TableRow>
-            </TableHead>
+            <TableHead>{headerRow(groups[0] ?? [])}</TableHead>
             <TableBody>
               {rows.length === 0 && (
                 <TableRow>
@@ -426,19 +449,22 @@ function CollectionTable<R extends Row>({
                   </TableCell>
                 </TableRow>
               )}
-              {rows.map((row) => (
-                <TableRow key={row.id} hover>
-                  {columns.map((column) => (
-                    <TableCell key={column.key} align={column.align}>
-                      {renderCell(row, column)}
-                      {column === titleColumn && lostNote(row)}
-                    </TableCell>
-                  ))}
-                  {hasActions && (
-                    <TableCell padding="none">{rowActions(row)}</TableCell>
-                  )}
-                </TableRow>
-              ))}
+              {groups.flatMap((group, g) => [
+                ...(g > 0 ? [headerRow(group, true)] : []),
+                ...group.map((row) => (
+                  <TableRow key={row.id} hover>
+                    {columns.map((column) => (
+                      <TableCell key={column.key} align={column.align}>
+                        {renderCell(row, column)}
+                        {column === titleColumn && lostNote(row)}
+                      </TableCell>
+                    ))}
+                    {hasActions && (
+                      <TableCell padding="none">{rowActions(row)}</TableCell>
+                    )}
+                  </TableRow>
+                )),
+              ])}
             </TableBody>
           </Table>
         </TableContainer>

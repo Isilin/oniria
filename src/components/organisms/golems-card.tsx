@@ -1,13 +1,14 @@
 import { useSheet } from '@/lib/hooks/use-sheet';
 import { GOLEM_PARTS_MAX } from '@/lib/sheet/fields';
 import {
+  GOLEM_CORE_LABELS,
   GOLEM_KIND_OPTIONS,
   GOLEM_LISTS,
   GOLEM_PART_LABELS,
   golemCore,
   type GolemPartKind,
 } from '@/lib/sheet/golems';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { Struck } from '../atoms/struck';
 import CatalogPicker from '../molecules/catalog-picker';
 import GolemPartsPicker from '../molecules/golem-parts-picker';
@@ -91,20 +92,14 @@ const GolemsCard = ({ id }: { id: string }) => {
           },
           {
             key: 'hearts',
-            label: 'Cœurs / Consciences',
-            type: 'multiline',
-            tooltip: `Des cœurs pour un golem d'âme, des consciences pour un golem d'esprit. ${GOLEM_PARTS_MAX} au plus.`,
-            render: (row) => {
-              const kind = golemCore(row.kind);
-              return (
-                <Box>
-                  <Typography variant="caption" color="textSecondary">
-                    {GOLEM_PART_LABELS[kind]}
-                  </Typography>
-                  {parts(row, kind)}
-                </Box>
-              );
+            label: GOLEM_CORE_LABELS[0],
+            variants: {
+              labels: GOLEM_CORE_LABELS,
+              of: (row) => GOLEM_PART_LABELS[golemCore(row.kind)],
             },
+            type: 'multiline',
+            tooltip: `${GOLEM_PARTS_MAX} au plus.`,
+            render: (row) => parts(row, golemCore(row.kind)),
           },
           {
             key: 'sheetId',
