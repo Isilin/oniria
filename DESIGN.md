@@ -252,6 +252,7 @@ There are two lights for the same paper. **Jour** is a sheet on a pale table. **
 
 Motion has one signature: **writing**. A value the player writes, or that changes (a saved field, a −/+ on an Existence, a point added), traces itself left to right like a pen stroke (420ms, steady `cubic-bezier(0.45, 0.05, 0.35, 1)`). If it changes again before the stroke ends (a held −/+, quick clicks), it shows at once instead, so the number stays readable. A validated preview dries: its colour fades back to ink over 600ms. Everything else is quiet continuity or feedback, played once, never on load:
 - **Turning page:** a tab opens like a page of the notebook, sliding in from the side of the tab chosen (16px and a fade, 220ms); the first tab shown settles with a short fade and rise.
+- **Turning leaf:** from one sheet of a table to another, the leaf turns like supple paper: its bottom corner lifts first, the sheet curls over a cylinder, shows its blank back and slides off to the left, uncovering the next one (View Transitions, 700ms); going back up the table, the previous leaf unrolls and lies down. The fold is curved, never a straight hinge: a leaf that turns in one piece reads as a board. The shape is computed in `src/lib/page-turn.ts`. The table, the bookmarks and the candlelight stay still. Only this move and Jour ↔ bougie may use a View Transition, each announced on `<html>` (`data-turn`, `data-light`).
 - **The blow:** a point lost on an Existence sends one ink ripple out of its planet, in the Existence's watercolour (560ms); at 0 a second, slower ripple follows. It only answers a loss, never the threshold, whose role the rules in this repository do not state.
 - **The stamp:** "Validée" comes down like a rubber stamp, slightly large and tilted, then settles (300ms), when the sheet is validated and at each validated purchase.
 - **Ink filling:** XP received fills the remaining part of its bar from left to right at the pen's pace (420ms).
@@ -265,7 +266,7 @@ Motion has one signature: **writing**. A value the player writes, or that change
   - buttons press like a stamp (1px down), with no Material ripple.
 
 Nothing moves on load except the plate's wash, which blooms in, and nothing loops on a sheet at rest: once a movement has played, the page stays still until something changes. Under `prefers-reduced-motion`, tracing, sliding, rising and tilting stop; fades and colour changes that carry state remain:
-- pages, slips, dialogs, the stamp and the XP fill fade;
+- pages, leaves, slips, dialogs, the stamp and the XP fill fade;
 - the blow's ripple lights up and goes out in place, without growing.
 
 The system rejects the clean "tool" look (identical boxed cards, a sterile interface type, stock Material colours) and anything that tires the eyes over a long evening.
@@ -350,7 +351,7 @@ Cream paper, brown printing ink, blue fountain-pen ink, four Existence watercolo
 
 The sheet is one column, up to 1400px wide, centred on the table. The page gutter is 24px (16px from 900px; none on phone, where the sheet fills the screen). Inside the sheet the content starts after the red margin: 68px on the left and 40px on the right, 60px and 32px from 900px, and 16px on phone. The spacing unit is 8px in Confort and 6px in Compact.
 
-Order, top to bottom: the title band (back, page title, moon phases, ONIRIA, display settings, ⋯), for the MJ the table and its characters on one wrapping line (the table typed, the names handwritten, the open one underlined in blue ink), the character plate, the Existences box, which sticks to the top on every tab, then the tabs and their content. The Caractéristiques tab is a ruled grid:
+Order, top to bottom: the title band (back, page title, moon phases, ONIRIA, display settings, ⋯), the character plate, the Existences box, which sticks to the top on every tab, then the tabs and their content. The Caractéristiques tab is a ruled grid:
 - **xs:** one column (Caractères, Facultés, Combat, Expérience).
 - **md (900px):** Caractères and Facultés stacked on the left, Combat in a 210px column on the right, Expériences below.
 - **From 1440px:** three columns (1.2fr / 1fr / 210px), so Caractères, Facultés and Combat sit on one screen with the Existences box.
@@ -454,6 +455,7 @@ Every dialog that ends in a choice is an `ActionDialog`: the stamped title, its 
 ### Navigation
 - **Title band:** sits inside the frame at the top of the sheet, with back on the left and display settings and ⋯ on the right. In the centre, between two fleurons: the stamped page title (from md), the moon-phase frieze (from lg) and ONIRIA. On home, only the frieze shows, since ONIRIA is already the display title.
 - **Tabs:** 44px, typewriter bold, a 2px blue-ink indicator over a 1px printed rule.
+- **Bookmarks (MJ):** the characters of the table stick out of the leaf's right edge as vertical paper bookmarks, one per sheet, names handwritten. The open one is pulled out (34px) in the sheet's own paper; the others are tucked in by 7px, slightly darker, and slide out on hover or focus. The first, with a printed icon, opens the table, or the choice of table when the sheet sits at several. They start under the title band and stick to the top while the sheet scrolls; on a crowded table names shorten with an ellipsis, then the column scrolls. The page keeps 44px for them on the right (30px on a phone, where they are 28px wide); on touch the target reaches 44px over the leaf's empty edge.
 - **Display settings:** a popover of raised paper with toggle groups Nuit / Jour / Système and Confort / Compact.
 
 ### Planet (signature)
@@ -572,7 +574,7 @@ A sheet, or every sheet of a table, can leave the app as a PDF (`src/lib/pdf/`).
 - **Do** keep a button blocked while its action is in flight, so a double click never sends twice.
 - **Do** honour both densities and both lights for every new surface.
 - **Do** animate a written value with the shared `.oniria-write` stroke (the `Written` atom), keep feedback under 300ms, and give every animation a reduced-motion path that keeps fades and colour changes.
-- **Do** take durations and curves from `MOTION` (`quick` 120, `leave` 160, `state` 220, `arrive` 280, `write` 420, `dry` 600ms) and `EASE`, `EASE_LEAVE`, `EASE_PEN`; rules from `RULES`; thresholds from `MEDIA`. A value written by hand is a one-off that says why (the planet's 260ms phase, the wash's 700ms bloom).
+- **Do** take durations and curves from `MOTION` (`quick` 120, `leave` 160, `state` 220, `arrive` 280, `write` 420, `turn` 700, `dry` 600ms) and `EASE`, `EASE_LEAVE`, `EASE_PEN`; rules from `RULES`; thresholds from `MEDIA`. A value written by hand is a one-off that says why (the planet's 260ms phase, the wash's 700ms bloom).
 - **Do** reuse the shared pieces before writing a pattern again: `SectionHeading`, `CardRow` and `AddCard`, `ActionDialog`, `DeleteConfirmation`, `BusyButton`, `LoadError`, `StepperFrame`.
 
 ### Don't:

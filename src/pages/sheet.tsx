@@ -18,9 +18,9 @@ const Page = () => {
 
   return (
     <Suspense>
-      {/* Le MJ passe d'une fiche à l'autre sans quitter la page. La rangée de
-          noms reste en place (et garde le focus) ; la fiche, elle, repart de
-          zéro : `key` relit une fiche déjà visitée. */}
+      {/* Le MJ passe d'une fiche à l'autre sans quitter la page. Les
+          marque-pages restent en place (et gardent le focus) ; la fiche,
+          elle, repart de zéro : `key` relit une fiche déjà visitée. */}
       {session?.user.role === 'ADMIN' && (
         <SWRFallback fallback={fallback}>
           <TeamSheetsNav id={params.id} />
