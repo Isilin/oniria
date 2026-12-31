@@ -64,10 +64,10 @@ export const confirmedFields = (
   isCurrent: (key: string) => boolean,
 ) =>
   Object.fromEntries(
-    Object.entries(saved ?? {}).filter(
-      ([key, value]) =>
-        (key in patch && isCurrent(key)) ||
-        (value !== null && typeof value === 'object'),
+    Object.entries(saved ?? {}).filter(([key, value]) =>
+      key in patch
+        ? isCurrent(key)
+        : value !== null && typeof value === 'object',
     ),
   );
 

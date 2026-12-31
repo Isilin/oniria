@@ -12,6 +12,8 @@ import {
   SKILL_CATALOG_INCLUDE,
   TEAM_INCLUDE,
   TEAM_SUMMARY_INCLUDE,
+  WHITELIST_USER_SELECT,
+  WhitelistEntry,
 } from '@/lib/db/sheet';
 import { xpSummary } from '@/lib/rules/xp';
 
@@ -82,8 +84,30 @@ export const listTeams = () =>
 export const findTeam = (id: string) =>
   prisma.team.findUnique({ where: { id }, include: TEAM_INCLUDE });
 
-export const listWhitelist = () =>
-  prisma.whitelist.findMany({ orderBy: { email: 'asc' } });
+/**
+ * La whitelist, avec le compte de chaque adresse : son pseudo et ses fiches,
+ * pour savoir qui est qui. `user` est nul tant que la personne ne s'est pas
+ * connectée. Réservé aux MJ, qui voient aussi les fiches cachées.
+ */
+export const listWhitelist = async (): Promise<WhitelistEntry[]> => {
+  const entries = await prisma.whitelist.findMany({
+    orderBy: { email: 'asc' },
+  });
+  const users = await prisma.user.findMany({
+    // Google garde la casse de l'adresse ; la whitelist est en minuscules.
+    where: {
+      email: { in: entries.map((e) => e.email), mode: 'insensitive' },
+    },
+    select: WHITELIST_USER_SELECT,
+  });
+  const byEmail = new Map(
+    users.map(({ email, ...user }) => [email?.toLowerCase(), user]),
+  );
+  return entries.map((entry) => ({
+    ...entry,
+    user: byEmail.get(entry.email.toLowerCase()) ?? null,
+  }));
+};
 
 /** Tous les catalogues de règles, en une lecture. */
 export const loadCatalog = async (): Promise<Catalog> => {
@@ -94,6 +118,7 @@ export const loadCatalog = async (): Promise<Catalog> => {
     skills,
     properties,
     equipmentModels,
+    golemParts,
     aspects,
   ] = await Promise.all([
     prisma.corpusType.findMany({ orderBy: { name: 'asc' } }),
@@ -120,6 +145,7 @@ export const loadCatalog = async (): Promise<Catalog> => {
       include: EQUIPMENT_MODEL_INCLUDE,
       orderBy: [{ kind: 'asc' }, { category: 'asc' }, { name: 'asc' }],
     }),
+    prisma.golemPart.findMany({ orderBy: { name: 'asc' } }),
     prisma.aspect.findMany({ orderBy: { name: 'asc' } }),
   ]);
   return {
@@ -129,6 +155,7 @@ export const loadCatalog = async (): Promise<Catalog> => {
     skills,
     properties,
     equipmentModels,
+    golemParts,
     aspects,
   };
 };

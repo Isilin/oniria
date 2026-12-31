@@ -4,21 +4,64 @@ import {
   Box,
   Button,
   IconButton,
+  Link as MuiLink,
   ListItem,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { Whitelist } from '@/generated/prisma/browser';
+import type { WhitelistEntry } from '@/lib/db/sheet';
 import { FormEvent, useState } from 'react';
 import BusyButton from '../atoms/busy-button';
+import Link from '../atoms/link';
 import WhitelistDeleteButton from './whitelist-delete-button';
 
+/** Qui se cache derrière l'adresse : son pseudo, puis ses fiches. */
+const Account = ({ user }: { user: WhitelistEntry['user'] }) => {
+  if (!user) {
+    return (
+      <Typography variant="body2" color="textSecondary">
+        Pas encore de compte
+      </Typography>
+    );
+  }
+  return (
+    <>
+      <Typography
+        variant="hand"
+        component="p"
+        sx={{ overflowWrap: 'anywhere' }}
+      >
+        {user.name || 'Sans pseudo'}
+      </Typography>
+      <Typography variant="body2" color="textSecondary" component="div">
+        {user.sheets.length === 0 ? (
+          'Aucune fiche'
+        ) : (
+          <>
+            {user.sheets.length > 1 ? 'Fiches' : 'Fiche'}
+            {'\u00a0: '}
+            {user.sheets.map((sheet, i) => (
+              <span key={sheet.id}>
+                {i > 0 && ', '}
+                <MuiLink component={Link} href={`/sheet/${sheet.id}`}>
+                  {sheet.name || 'Sans nom'}
+                </MuiLink>
+              </span>
+            ))}
+          </>
+        )}
+      </Typography>
+    </>
+  );
+};
+
 /**
- * Une adresse de la whitelist : affichée en entier, en lecture seule ;
+ * Une adresse de la whitelist : affichée en entier, en lecture seule, avec
+ * le pseudo et les fiches de son compte ;
  * la correction passe par « Modifier », Entrée enregistre, Échap annule.
  */
-const WhitelistElement = ({ element }: { element: Whitelist }) => {
+const WhitelistElement = ({ element }: { element: WhitelistEntry }) => {
   const { updateEmail } = useWhitelist();
   const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -85,7 +128,10 @@ const WhitelistElement = ({ element }: { element: Whitelist }) => {
       }
       sx={{ pr: 13 }}
     >
-      <Typography sx={{ overflowWrap: 'anywhere' }}>{email}</Typography>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ overflowWrap: 'anywhere' }}>{email}</Typography>
+        <Account user={element.user} />
+      </Box>
     </ListItem>
   );
 };

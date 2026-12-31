@@ -11,7 +11,15 @@ import {
   hasProperties,
   KIND_LABELS,
 } from '@/lib/sheet/equipment-models';
+import {
+  GOLEM_KIND_OPTIONS,
+  GOLEM_LISTS,
+  GOLEM_PART_LABELS,
+  golemCore,
+  type GolemPartKind,
+} from '@/lib/sheet/golems';
 import { Typography } from '@mui/material';
+import GolemPartsPicker from '../molecules/golem-parts-picker';
 import PropertyPicker, { type Property } from '../molecules/property-picker';
 import SectionCard from '../molecules/section-card';
 import { freeName } from './catalog-table';
@@ -107,17 +115,24 @@ const COLUMNS: Record<EquipmentKind, Column<ModelRow>[]> = {
     n('solidity', 'Solidité'),
     ...PREREQUISITE,
   ],
-  // Les colonnes de la fiche (magic-card.tsx).
+  // Les colonnes de la fiche (spells-card.tsx, golems-card.tsx).
   SPELL: [
     { key: 'incantation', label: 'Incantation' },
     { key: 'targeting', label: 'Ciblage' },
     { key: 'duration', label: 'Durée' },
     { key: 'effect', label: 'Effets', type: 'multiline' },
   ],
+  // Ses listes d'éléments s'ajoutent dans KindTable.
   GOLEM: [
-    { key: 'artefact', label: 'Artefact', type: 'multiline' },
-    { key: 'symbiosis', label: 'Symbiose', type: 'multiline' },
-    { key: 'heart', label: 'Cœur', type: 'multiline' },
+    {
+      key: 'kind',
+      label: 'Type',
+      type: 'select',
+      required: true,
+      normalize: (value) => (value as string) ?? 'SOUL',
+      options: GOLEM_KIND_OPTIONS,
+      minWidth: '9rem',
+    },
   ],
 };
 
@@ -169,6 +184,33 @@ const KindTable = ({ kind }: { kind: EquipmentKind }) => {
     ),
   };
 
+  const golemColumn = (
+    label: string,
+    partOf: (row: ModelRow) => GolemPartKind,
+  ): Column<ModelRow> => ({
+    key: label,
+    label,
+    type: 'multiline',
+    render: (row) => {
+      const part = partOf(row);
+      const list = GOLEM_LISTS[part];
+      return (
+        <GolemPartsPicker
+          key={part}
+          kind={part}
+          value={(row[list] as string[] | undefined) ?? []}
+          editable
+          onChange={(entries) => update(row.id, { [list]: entries })}
+        />
+      );
+    },
+  });
+  const golemParts = [
+    golemColumn(GOLEM_PART_LABELS.ARTEFACT, () => 'ARTEFACT'),
+    golemColumn(GOLEM_PART_LABELS.SYMBIOSIS, () => 'SYMBIOSIS'),
+    golemColumn('Cœurs / Consciences', (row) => golemCore(row.kind as string)),
+  ];
+
   return (
     <SectionCard title={KIND_LABELS[kind]}>
       <CollectionTable<ModelRow>
@@ -178,6 +220,7 @@ const KindTable = ({ kind }: { kind: EquipmentKind }) => {
           { key: 'category', label: 'Catégorie', minWidth: '8rem' },
           { key: 'name', label: 'Nom' },
           ...COLUMNS[kind],
+          ...(kind === 'GOLEM' ? golemParts : []),
           ...(hasProperties(kind) ? [properties] : []),
         ]}
         onAdd={add}

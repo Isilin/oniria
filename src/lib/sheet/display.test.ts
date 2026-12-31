@@ -6,6 +6,8 @@ import {
   armorWeightLabel,
   corpusStatLabel,
   formatAmounts,
+  formatBalances,
+  parseBalances,
   potentialLabel,
   prerequisiteOf,
   xpListChip,
@@ -19,6 +21,20 @@ describe('affichage de la fiche', () => {
     );
     expect(formatAmounts({ feel: 0, learn: 0, live: 0 })).toBe('0');
     expect(formatAmounts({ feel: 0, learn: 0, live: 0 }, '-')).toBe('-');
+  });
+
+  it('lit et écrit les montants d’un trait', () => {
+    expect(formatBalances([-1, 2])).toBe('-1/+2');
+    expect(formatBalances([0])).toBe('0');
+    expect(formatBalances([])).toBe('');
+    for (const text of ['-1/+2', '-1 / 2', '−1, + 2', '-1+2']) {
+      expect(parseBalances(text), text).toEqual([-1, 2]);
+    }
+    expect(parseBalances(' ')).toEqual([]);
+    expect(parseBalances('3')).toEqual([3]);
+    for (const text of ['un', '1.5', '-1 ou 2', '-']) {
+      expect(parseBalances(text), text).toBeNull();
+    }
   });
 
   it('nomme le caractère renforcé par un aspect du Corpus', () => {

@@ -97,6 +97,28 @@ export const potentialLabel = (p: { name: string; type: { name: string } }) =>
   `${p.type.name} - ${p.name}`;
 
 /* -------------------------------------------------------------------------- */
+/*                                   Traits                                   */
+/* -------------------------------------------------------------------------- */
+
+const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
+
+/** Les montants d'un trait, comme le MJ les écrit : « +2 », « -1/+2 ». */
+export const formatBalances = (balances: number[]) =>
+  balances.map(signed).join('/');
+
+/**
+ * Lit « -1/+2 », « -1 / 2 » ou « -1, +2 ». Vide : aucun montant ; `null` :
+ * autre chose que des nombres entiers.
+ */
+export const parseBalances = (text: string): number[] | null => {
+  // Le signe moins typographique, et un signe détaché de son nombre.
+  const clean = text.replace(/[−–]/g, '-').replace(/([+-])\s+(?=\d)/g, '$1');
+  const number = /[+-]?\d+/g;
+  if (/[^\s/;,]/.test(clean.replace(number, ''))) return null;
+  return (clean.match(number) ?? []).map(Number);
+};
+
+/* -------------------------------------------------------------------------- */
 /*                                 Équipement                                 */
 /* -------------------------------------------------------------------------- */
 

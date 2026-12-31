@@ -10,6 +10,7 @@ import WarningIcon from '@mui/icons-material/WarningAmber';
 import { Box, MenuItem, Select, Tooltip, Typography } from '@mui/material';
 import EditableField from '../atoms/editable-field';
 import CatalogPicker from '../molecules/catalog-picker';
+import EquipmentGolem from '../molecules/equipment-golem';
 import SectionCard from '../molecules/section-card';
 import PropertyPicker, { type Property } from '../molecules/property-picker';
 import SheetField from '../molecules/sheet-field';
@@ -148,7 +149,7 @@ const Prerequisite = ({
 };
 
 const InventoryTab = ({ id }: { id: string }) => {
-  const { sheet, computed, updateItem } = useSheet(id);
+  const { sheet, computed, canEdit, updateItem } = useSheet(id);
   const oeuvre = hasOeuvre(sheet?.skills ?? []);
 
   const propertiesColumn = (
@@ -180,6 +181,20 @@ const InventoryTab = ({ id }: { id: string }) => {
             !!row.properties?.some((p) => p.name === 'Hybride'))
         }
         onChange={(patch) => updateItem(collection, row.id, patch)}
+      />
+    ),
+  });
+
+  const golemColumn = (collection: EquipmentCollection): Column<Equipment> => ({
+    key: 'golemId',
+    label: 'Golem',
+    tooltip: "Le golem auquel l'équipement est lié (onglet Schémas).",
+    render: (row) => (
+      <EquipmentGolem
+        id={id}
+        golemId={row.golemId as string | null}
+        editable={canEdit && !row.lostAt}
+        onChange={(golemId) => updateItem(collection, row.id, { golemId })}
       />
     ),
   });
@@ -258,6 +273,7 @@ const InventoryTab = ({ id }: { id: string }) => {
             solidity,
             prerequisiteColumn('meleeWeapons'),
             propertiesColumn('meleeWeapons'),
+            golemColumn('meleeWeapons'),
             quality,
           ]}
         />
@@ -328,6 +344,7 @@ const InventoryTab = ({ id }: { id: string }) => {
             solidity,
             prerequisiteColumn('rangeWeapons'),
             propertiesColumn('rangeWeapons'),
+            golemColumn('rangeWeapons'),
             quality,
           ]}
         />
@@ -373,6 +390,7 @@ const InventoryTab = ({ id }: { id: string }) => {
             solidity,
             prerequisiteColumn('armors'),
             propertiesColumn('armors'),
+            golemColumn('armors'),
             quality,
           ]}
         />

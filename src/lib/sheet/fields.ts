@@ -12,12 +12,18 @@ export type FieldType =
   | 'boolean'
   | 'enum'
   | 'ref'
-  | 'refs';
+  | 'refs'
+  | 'ints'
+  | 'strings';
 
 export interface FieldSpec {
   type: FieldType;
   /** Valeurs autorisées pour un champ `enum`. */
   values?: readonly string[];
+  /** Nombre maximal de valeurs d'une liste (`ints`, `strings`). */
+  maxItems?: number;
+  /** Champ qui ne peut pas être vidé. */
+  required?: boolean;
   /** Longueur maximale d'un champ `string` ou `text`, si autre que l'usuelle. */
   max?: number;
   /** Entier gardé en positif : « -5 » (comme dans les tableaux du MJ) donne 5. */
@@ -47,6 +53,9 @@ const boolean: FieldSpec = { type: 'boolean' };
 const ref: FieldSpec = { type: 'ref' };
 /** Liste d'identifiants d'un catalogue (ex. propriétés d'une arme). */
 const refs: FieldSpec = { type: 'refs' };
+
+/** Montants d'un trait, au plus. Une borne technique, pas une règle du jeu. */
+export const BALANCES_MAX = 10;
 
 export const STAT_KEYS = [
   'strength',
@@ -82,6 +91,16 @@ export const ARMOR_COVERAGES = [
   'HIGH',
 ] as const;
 
+export const GOLEM_KINDS = ['SOUL', 'SPIRIT'] as const;
+export const GOLEM_PART_KINDS = [
+  'ARTEFACT',
+  'SYMBIOSIS',
+  'HEART',
+  'CONSCIENCE',
+] as const;
+/** Artefacts d'un golem, au plus ; de même pour chacune de ses listes. */
+export const GOLEM_PARTS_MAX = 5;
+
 export const SHEET_FIELDS: FieldSpecs = {
   name: string,
   avatar: { type: 'string', max: URL_MAX },
@@ -102,6 +121,8 @@ const prerequisite: FieldSpecs = {
   prerequisite_value: int,
 };
 
+const golemParts: FieldSpec = { type: 'strings', maxItems: GOLEM_PARTS_MAX };
+
 /** Les listes d'une fiche, indexées par le nom de la relation Prisma. */
 export const COLLECTIONS = {
   corpus: {
@@ -118,7 +139,12 @@ export const COLLECTIONS = {
   amee: { model: 'amee', fields: { name: string, description: text } },
   traits: {
     model: 'trait',
-    fields: { name: string, description: text, balance: int, inborn: boolean },
+    fields: {
+      name: string,
+      description: text,
+      balances: { type: 'ints', maxItems: BALANCES_MAX },
+      inborn: boolean,
+    },
   },
   skills: {
     model: 'sheetSkill',
@@ -136,7 +162,14 @@ export const COLLECTIONS = {
   },
   golems: {
     model: 'golem',
-    fields: { name: string, artefact: text, symbiosis: text, heart: text },
+    fields: {
+      name: string,
+      kind: { type: 'enum', values: GOLEM_KINDS, required: true },
+      artefacts: golemParts,
+      symbioses: golemParts,
+      hearts: golemParts,
+      consciences: golemParts,
+    },
   },
   armors: {
     model: 'armor',
@@ -151,6 +184,7 @@ export const COLLECTIONS = {
       solidity: int,
       ...prerequisite,
       properties: refs,
+      golemId: ref,
       quality: int,
       equipped: boolean,
     },
@@ -166,6 +200,7 @@ export const COLLECTIONS = {
       ...prerequisite,
       prerequisite_value_alt: int,
       properties: refs,
+      golemId: ref,
       quality: int,
       equipped: boolean,
     },
@@ -186,6 +221,7 @@ export const COLLECTIONS = {
       solidity: int,
       ...prerequisite,
       properties: refs,
+      golemId: ref,
       quality: int,
       equipped: boolean,
     },
@@ -210,12 +246,34 @@ export const XP_COLLECTIONS: readonly CollectionKey[] = [
 
 export class ValidationError extends Error {}
 
-const coerce = (key: string, spec: FieldSpec, value: unknown) => {
-  if (spec.type === 'refs') {
+/** Une liste sans vide ni doublon (la casse ne compte pas). */
+const distinct = (values: unknown[]) => {
+  const seen = new Set<string>();
+  return values.filter((value) => {
+    const id = String(value ?? '').toLocaleLowerCase('fr');
+    return id !== '' && !seen.has(id) && !!seen.add(id);
+  });
+};
+
+const coerce = (key: string, spec: FieldSpec, value: unknown): unknown => {
+  if (spec.type === 'refs' || spec.type === 'ints' || spec.type === 'strings') {
     if (!Array.isArray(value)) {
       throw new ValidationError(`« ${key} » doit être une liste.`);
     }
-    return value.map((v) => String(v));
+    if (spec.type === 'refs') return value.map((v) => String(v));
+    const list =
+      spec.type === 'ints'
+        ? value.map((v) => coerce(key, { type: 'int' }, v) ?? 0)
+        : distinct(value.map((v) => coerce(key, { type: 'string' }, v)));
+    if (spec.maxItems !== undefined && list.length > spec.maxItems) {
+      throw new ValidationError(
+        `« ${key} »\u00a0: ${spec.maxItems} valeurs au plus.`,
+      );
+    }
+    return list;
+  }
+  if (spec.required && (value === null || value === '')) {
+    throw new ValidationError(`« ${key} » ne peut pas être vide.`);
   }
   if (value === null || value === undefined || value === '') {
     return spec.type === 'boolean' ? false : null;

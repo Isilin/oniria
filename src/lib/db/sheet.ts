@@ -111,6 +111,25 @@ export type TeamWithMembers = Prisma.TeamGetPayload<{
 }>;
 
 /* -------------------------------------------------------------------------- */
+/*                                 Whitelist                                  */
+/* -------------------------------------------------------------------------- */
+
+export const WHITELIST_USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  sheets: { ...byCreation, select: { id: true, name: true } },
+} satisfies Prisma.UserSelect;
+
+/** Une adresse autorisée, et le compte qui s'en sert (nul : pas encore). */
+export type WhitelistEntry = Prisma.WhitelistGetPayload<object> & {
+  user: Omit<
+    Prisma.UserGetPayload<{ select: typeof WHITELIST_USER_SELECT }>,
+    'email'
+  > | null;
+};
+
+/* -------------------------------------------------------------------------- */
 /*                                 Catalogues                                 */
 /* -------------------------------------------------------------------------- */
 
@@ -150,6 +169,8 @@ export interface Catalog {
   skills: CatalogSkill[];
   properties: Prisma.PropertyGetPayload<object>[];
   equipmentModels: CatalogEquipmentModel[];
+  /** Artefacts, symbioses, cœurs et consciences des golems. */
+  golemParts: Prisma.GolemPartGetPayload<object>[];
   /** Propositions pour le champ « Aspect » de la fiche. */
   aspects: Prisma.AspectGetPayload<object>[];
 }

@@ -377,7 +377,8 @@ export interface CorpusInput extends StrikableInput {
 
 export interface TraitInput extends StrikableInput {
   inborn: boolean;
-  balance?: number | null;
+  /** Un ou plusieurs montants, qui valent tous : « -1/+2 » compte pour +1. */
+  balances?: number[] | null;
 }
 
 export interface EquipmentInput extends StrikableInput {
@@ -614,7 +615,7 @@ export interface ComputedSheet {
   protection: { current: number; max: number };
   /** Encombrement (en %) de l'équipement porté. */
   bulk: number;
-  /** Somme des balances des traits innés non rayés (0 = équilibré). */
+  /** Somme de tous les montants des traits innés non rayés (0 = équilibré). */
   inbornTraitsBalance: number;
 }
 
@@ -685,7 +686,8 @@ export const computeSheet = (sheet: SheetInput): ComputedSheet => {
     bulk,
     inbornTraitsBalance: active(sheet.traits)
       .filter((t) => t.inborn)
-      .reduce((sum, t) => sum + n(t.balance), 0),
+      .flatMap((t) => t.balances ?? [])
+      .reduce((sum, balance) => sum + balance, 0),
   };
 };
 

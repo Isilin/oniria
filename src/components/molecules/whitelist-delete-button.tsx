@@ -1,11 +1,11 @@
 import { useWhitelist } from '@/lib/hooks/use-whitelist';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import { IconButton, Tooltip } from '@mui/material';
-import { Whitelist } from '@/generated/prisma/browser';
+import type { WhitelistEntry } from '@/lib/db/sheet';
 import { useState } from 'react';
 import DeleteConfirmation from './_shared/delete-confirmation';
 
-const WhitelistDeleteButton = ({ element }: { element: Whitelist }) => {
+const WhitelistDeleteButton = ({ element }: { element: WhitelistEntry }) => {
   const { deleteFromWhitelist } = useWhitelist();
   const [open, setOpen] = useState(false);
 

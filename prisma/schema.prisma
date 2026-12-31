@@ -344,6 +344,25 @@ model EquipmentModel {
   @@map("equipment_models")
 }
 
+enum GolemPartKind {
+  ARTEFACT
+  SYMBIOSIS
+  HEART
+  CONSCIENCE
+}
+
+// Artefacts, symbioses, cœurs et consciences que le MJ propose pour les
+// golems. Une fiche en garde le nom : le renommer ici la suit.
+model GolemPart {
+  id          String        @id @default(cuid())
+  kind        GolemPartKind
+  name        String
+  description String?
+
+  @@unique([kind, name])
+  @@map("golem_parts")
+}
+
 // Catalogues déjà remplis une première fois (prisma/seeds) : le MJ les
 // modifie ensuite, et le démarrage n'y revient plus.
 model CatalogSeed {
@@ -408,6 +427,9 @@ model Trait {
   lostAt      DateTime? @map("lost_at")
   name        String?
   description String?
+  // Un ou plusieurs montants, qui valent tous : « -1/+2 » compte pour +1.
+  balances    Int[]     @default([])
+  // Ancien montant unique, recopié dans `balances` : n'est plus lu ni écrit.
   balance     Int?
   inborn      Boolean   @default(true) // inné ou acquis
   sheetId     String    @map("sheet_id")
@@ -446,17 +468,37 @@ model Spell {
   sheet       Sheet     @relation(fields: [sheetId], references: [id], onDelete: Cascade)
 }
 
+enum GolemKind {
+  SOUL // golem d'âme
+  SPIRIT // golem d'esprit
+}
+
 model Golem {
-  id        String    @id @default(cuid())
-  createdAt DateTime  @default(now()) @map("created_at")
+  id          String    @id @default(cuid())
+  createdAt   DateTime  @default(now()) @map("created_at")
   // Rayé par le MJ : gardé sur la fiche, barré et sans effet.
-  lostAt    DateTime? @map("lost_at")
-  name      String?
-  artefact  String?
-  symbiosis String?
-  heart     String?
-  sheetId   String    @map("sheet_id")
-  sheet     Sheet     @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  lostAt      DateTime? @map("lost_at")
+  name        String?
+  // Âme (artefacts, symbioses, cœurs) ou esprit (artefacts, symbioses,
+  // consciences) : changer de type garde les cœurs et les consciences écrits.
+  kind        GolemKind @default(SOUL)
+  // Cinq entrées au plus par liste : des noms du catalogue (GolemPart, qui en
+  // donne la description) ou écrits librement.
+  artefacts   String[]  @default([])
+  symbioses   String[]  @default([])
+  hearts      String[]  @default([])
+  consciences String[]  @default([])
+  // Anciens textes, recopiés dans les listes : ne sont plus lus ni écrits.
+  artefact    String?
+  symbiosis   String?
+  heart       String?
+  sheetId     String    @map("sheet_id")
+  sheet       Sheet     @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+
+  // Équipement lié à ce golem.
+  armors       Armor[]
+  meleeWeapons MeleeWeapon[]
+  rangeWeapons RangeWeapon[]
 }
 
 // Deux axes de l'armure, d'après les tableaux du MJ : le poids (Légère,
@@ -494,6 +536,9 @@ model Armor {
   equipped           Boolean        @default(true)
   sheetId            String         @map("sheet_id")
   sheet              Sheet          @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  // Golem de la même fiche auquel l'équipement est lié.
+  golemId            String?        @map("golem_id")
+  golem              Golem?         @relation(fields: [golemId], references: [id], onDelete: SetNull)
 }
 
 model MeleeWeapon {
@@ -515,6 +560,9 @@ model MeleeWeapon {
   equipped               Boolean    @default(true)
   sheetId                String     @map("sheet_id")
   sheet                  Sheet      @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  // Golem de la même fiche auquel l'équipement est lié.
+  golemId                String?    @map("golem_id")
+  golem                  Golem?     @relation(fields: [golemId], references: [id], onDelete: SetNull)
 }
 
 model RangeWeapon {
@@ -542,6 +590,9 @@ model RangeWeapon {
   equipped           Boolean    @default(true)
   sheetId            String     @map("sheet_id")
   sheet              Sheet      @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  // Golem de la même fiche auquel l'équipement est lié.
+  golemId            String?    @map("golem_id")
+  golem              Golem?     @relation(fields: [golemId], references: [id], onDelete: SetNull)
 }
 
 model Item {

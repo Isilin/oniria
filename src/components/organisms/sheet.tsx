@@ -18,11 +18,12 @@ import CombatCard from './combat-card';
 import CreationReminder from './creation-reminder';
 import EphemerisBand from './ephemeris-band';
 import ExperienceCard from './experience-card';
+import GolemsCard from './golems-card';
 import InventoryTab from './inventory-tab';
-import MagicCard from './magic-card';
 import PointsBar from './points-bar';
 import SchemesCard from './schemes-card';
 import SkillsCard from './skills-card';
+import SpellsCard from './spells-card';
 import TraitsTab from './traits-tab';
 
 const TABS = [
@@ -188,7 +189,8 @@ const SheetContent = ({ id }: { id: string }) => {
           }}
         >
           <SchemesCard id={id} />
-          <MagicCard id={id} />
+          <GolemsCard id={id} />
+          <SpellsCard id={id} />
         </Box>
       </TabContent>
       <TabContent index={3} active={value === 3} direction={direction}>

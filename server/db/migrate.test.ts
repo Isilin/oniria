@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
@@ -24,6 +24,8 @@ const MIGRATION_NAMES = [
   '20261222020000_catalogue_sorts_golems',
   '20261222030000_catalogue_aspects',
   '20261230000000_ambidextrie_et_deployable',
+  '20261231000000_traits_plusieurs_montants',
+  '20261231010000_golems_types_et_catalogue',
 ];
 
 const cleanups: Array<() => Promise<unknown>> = [];
@@ -60,6 +62,59 @@ const history = async (db: Pick<PGlite, 'query'>) =>
 
 // Démarrer PGlite prend plusieurs secondes.
 describe('migrate', { timeout: 30_000 }, () => {
+  it('reprend les traits et les golems déjà écrits, sans rien effacer', async () => {
+    const db = await memoryDb();
+    const split = MIGRATION_NAMES.indexOf(
+      '20261231000000_traits_plusieurs_montants',
+    );
+    const script = (name: string) =>
+      readFile(path.join(MIGRATIONS, name, 'migration.sql'), 'utf8');
+    for (const name of MIGRATION_NAMES.slice(0, split)) {
+      await db.exec(await script(name));
+    }
+    await db.exec(`
+      INSERT INTO "users" ("id", "updated_at") VALUES ('u', now());
+      INSERT INTO "Sheet" ("id", "user_id") VALUES ('s', 'u');
+      INSERT INTO "Trait" ("id", "sheet_id", "balance") VALUES ('a', 's', -1), ('b', 's', NULL);
+      INSERT INTO "Golem" ("id", "sheet_id", "artefact", "symbiosis", "heart")
+        VALUES ('g', 's', 'Régénérative / Spirituelle', E'Alliance\\n\\nÉcho', NULL);
+      INSERT INTO "equipment_models" ("id", "kind", "category", "name", "data")
+        VALUES ('m', 'GOLEM', 'Divers', 'Essai', '{"heart": "Pierre"}');
+    `);
+    for (const name of MIGRATION_NAMES.slice(split)) {
+      await db.exec(await script(name));
+    }
+    const rows = async (sql: string) => (await db.query(sql)).rows;
+    expect(
+      await rows('SELECT "balance", "balances" FROM "Trait" ORDER BY "id"'),
+    ).toEqual([
+      { balance: -1, balances: [-1] },
+      { balance: null, balances: [] },
+    ]);
+    expect(await rows('SELECT * FROM "Golem"')).toMatchObject([
+      {
+        kind: 'SOUL',
+        artefact: 'Régénérative / Spirituelle',
+        artefacts: ['Régénérative', 'Spirituelle'],
+        symbioses: ['Alliance', 'Écho'],
+        hearts: [],
+        consciences: [],
+      },
+    ]);
+    expect(
+      await rows('SELECT "data" FROM "equipment_models" WHERE "id" = \'m\''),
+    ).toEqual([
+      {
+        data: {
+          heart: 'Pierre',
+          artefacts: [],
+          symbioses: [],
+          hearts: ['Pierre'],
+        },
+      },
+    ]);
+  });
+
   it('applique toutes les migrations sur une base vide, puis plus rien', async () => {
     const db = await memoryDb();
 
