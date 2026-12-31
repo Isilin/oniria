@@ -24,6 +24,27 @@
   z-index: 1;
 }
 
+/* L'autre tranche, à gauche : les tables aléatoires du MJ. Au-dessus de la
+   feuille volante, qui se glisse dessous (.over). */
+.edgeStart {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  z-index: 2;
+}
+
+/* Par-dessus la feuille : elle reste utilisable autour de ce qu'on y pose. */
+.over {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.over > * {
+  pointer-events: auto;
+}
+
 .leaf {
   position: relative;
   isolation: isolate;
@@ -72,6 +93,9 @@
 /* La place des marque-pages, quand il y en a. */
 .page:has(.edge:not(:empty)) {
   padding-right: 44px;
+}
+.page:has(.edgeStart:not(:empty)) {
+  padding-left: 44px;
 }
 
 /* Dès 900 px : la feuille prend la place, pour les colonnes tapées. */
@@ -130,6 +154,10 @@
   }
   .page:has(.edge:not(:empty)) {
     padding-right: 30px;
+  }
+  /* Un seul marque-page, plus étroit : la fiche garde sa largeur. */
+  .page:has(.edgeStart:not(:empty)) {
+    padding-left: 22px;
   }
   .leaf {
     min-height: 100svh;

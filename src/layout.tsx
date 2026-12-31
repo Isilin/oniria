@@ -19,6 +19,8 @@ const Layout = ({ session }: { session: Session | null }) => (
       <div className={styles.book}>
         {/* La tranche : les marque-pages du MJ (team-sheets-nav.tsx). */}
         <div id="leaf-edge" className={styles.edge} />
+        {/* L'autre tranche : ses tables aléatoires (random-tables-nav.tsx). */}
+        <div id="leaf-edge-start" className={styles.edgeStart} />
         <div id="leaf" className={styles.leaf}>
           <Header />
           <main className={styles.main}>
@@ -28,6 +30,8 @@ const Layout = ({ session }: { session: Session | null }) => (
         </div>
         {/* Le verso de la feuille, quand elle tourne (theme.ts). */}
         <div id="leaf-fold" className={styles.fold} aria-hidden />
+        {/* Une feuille volante, glissée par-dessus. */}
+        <div id="leaf-over" className={styles.over} />
       </div>
     </div>
     <ScrollRestoration />
