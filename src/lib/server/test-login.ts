@@ -32,10 +32,14 @@ export const TEST_ACCOUNTS = [
 export type TestAccount = (typeof TEST_ACCOUNTS)[number];
 
 /**
- * Activée seulement si ENABLE_TEST_LOGIN=true ET hors production Vercel :
- * même si la variable était posée par erreur en production, la connexion de
- * test resterait désactivée.
+ * Activée seulement si ENABLE_TEST_LOGIN=true ET sur un aperçu Vercel ou en
+ * développement : même si la variable était posée par erreur en production
+ * (forge ou Vercel), la connexion de test, et les données qu'elle crée,
+ * resteraient désactivées.
  */
-export const isTestLoginEnabled = () =>
-  process.env.ENABLE_TEST_LOGIN === 'true' &&
-  process.env.VERCEL_ENV !== 'production';
+export const isTestLoginEnabled = (
+  env: Record<string, string | undefined> = process.env,
+) =>
+  env.ENABLE_TEST_LOGIN === 'true' &&
+  (env.VERCEL_ENV === 'preview' ||
+    (env.VERCEL_ENV !== 'production' && env.NODE_ENV !== 'production'));

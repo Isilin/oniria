@@ -14,6 +14,8 @@
  *   l'écart.
  * - SEED_CATALOG=true : refait les catalogues de règles depuis le code,
  *   par-dessus les changements du MJ.
+ * - ENABLE_TEST_LOGIN=true : sur un aperçu seulement, ajoute aussi les données
+ *   de test (prisma/demo) qui manquent. Jamais en production.
  *
  * Avant, la commande de build du projet lançait `prisma db push` à chaque
  * déploiement, ce qui modifiait le schéma de la base de l'environnement,
@@ -169,6 +171,16 @@ if (process.env.RUN_MIGRATIONS === 'true') {
 // Catalogues de règles (upsert uniquement : n'écrase ni ne supprime rien).
 if (process.env.SEED_CATALOG === 'true') {
   run('pnpm exec prisma db seed');
+}
+
+// Données de test : l'aperçu seulement, et le script revérifie la base visée.
+// Un échec n'empêche pas l'aperçu de se construire, il se lit dans ce log.
+if (environment === 'preview' && process.env.ENABLE_TEST_LOGIN === 'true') {
+  try {
+    run('pnpm prisma:seed-test');
+  } catch {
+    console.warn('⚠ Données de test incomplètes : voir l’erreur ci-dessus.');
+  }
 }
 
 run('pnpm exec vp build');
