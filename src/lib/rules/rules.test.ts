@@ -414,7 +414,7 @@ describe('mécanismes du conflit', () => {
     });
   });
 
-  it("déduit l'encombrement du Coup subtil, de l'Esquive, du Jet et de la Discrétion", () => {
+  it("déduit l'encombrement des Coups subtil et mortel, de l'Esquive, du Jet et de la Discrétion", () => {
     const computed = computeSheet({
       ...fighter,
       armors: [{ equipped: true, protection: 6, bulk: 10 }],
@@ -423,7 +423,13 @@ describe('mécanismes du conflit', () => {
       rangeWeapons: [{ equipped: false, bulk: 20 }],
     });
     expect(computed.bulk).toBe(15);
-    for (const key of ['subtleBlow', 'dodge', 'throw', 'discretion'] as const) {
+    for (const key of [
+      'subtleBlow',
+      'deadlyBlow',
+      'dodge',
+      'throw',
+      'discretion',
+    ] as const) {
       const f = computed.faculties[key];
       expect(f.bulkMalus).toBe(15);
       expect(f.value).toBe(f.raw - 15);

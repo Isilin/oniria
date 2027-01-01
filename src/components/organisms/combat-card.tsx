@@ -61,7 +61,7 @@ const CombatCard = ({ id }: { id: string }) => {
       label: 'Encombrement',
       value: `${computed.bulk} %`,
       tooltip:
-        "Somme de l'encombrement de l'équipement porté (onglet Inventaire). Déduit du Coup Subtil, de l'Esquive, du Jet et de la Discrétion.",
+        "Somme de l'encombrement de l'équipement porté (onglet Inventaire). Déduit du Coup Subtil, du Coup Mortel, de l'Esquive, du Jet et de la Discrétion.",
     },
   ];
 
