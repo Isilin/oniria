@@ -1,33 +1,37 @@
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../src/generated/prisma/client';
 import 'dotenv/config';
-import { directDatabaseUrl } from '../src/lib/db/url';
-import { ensureTestData } from '../src/lib/server/test-data';
+import { appDatabaseUrl, directDatabaseUrl } from '../src/lib/db/url';
+import { demoRefusal } from './demo/guard';
 
 /**
- * Personnages fictifs pour tester l'appli (jamais en production).
+ * Données de test pour essayer l'appli : comptes et personnages fictifs, et
+ * un exemple de chaque cas de figure (prisma/demo). Jamais en production.
  * Les catalogues doivent être remplis avant : `pnpm prisma:seed`.
  */
-if (process.env.VERCEL_ENV === 'production') {
-  console.error('Refusé : pas de données de test en production.');
-  process.exit(1);
-}
+const main = async () => {
+  // Les deux adresses : l'app lit par le pooler, les migrations en direct.
+  const refusal =
+    demoRefusal(process.env, appDatabaseUrl()) ??
+    demoRefusal(process.env, directDatabaseUrl());
+  if (refusal) throw new Error(`Données de test refusées : ${refusal}.`);
 
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: directDatabaseUrl() }),
-});
-
-ensureTestData(prisma)
-  .then(async (created) => {
+  // Importés après le contrôle : le client Prisma lit l'adresse au chargement.
+  const { default: prisma } = await import('../src/lib/db/prisma');
+  const { ensureTestData } = await import('../src/lib/server/test-data');
+  const { seedDemo } = await import('./demo');
+  try {
+    await ensureTestData(prisma);
+    const created = await seedDemo();
     console.log(
-      created.length
-        ? `✔ Personnages de test créés : ${created.join(', ')}`
+      created
+        ? `✔ ${created} fiche(s) de test créée(s).`
         : '✔ Données de test déjà présentes.',
     );
+  } finally {
     await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+  }
+};
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

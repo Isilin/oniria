@@ -331,7 +331,7 @@ Variables d'environnement (à définir par environnement dans Vercel) :
 | `POSTGRES_URL_NON_POOLING` | Connexion directe, utilisée par les migrations.                                           |
 | `RUN_MIGRATIONS=true`      | Applique les migrations Prisma pendant le build (`prisma migrate deploy`).                |
 | `SEED_CATALOG=true`        | Refait les catalogues de règles depuis le code, par-dessus les changements du MJ.         |
-| `ENABLE_TEST_LOGIN=true`   | Aperçu uniquement : boutons de connexion avec des comptes fictifs (ignoré en production). |
+| `ENABLE_TEST_LOGIN=true`   | Aperçu uniquement : connexion avec des comptes fictifs et données de test (ignoré en production). |
 
 ### Migrations
 
@@ -372,11 +372,24 @@ Sur un aperçu avec `ENABLE_TEST_LOGIN=true`, la page d'accueil propose de se
 connecter en « MJ de test », « Joueuse de test » ou « Joueur de test », sans
 Google. À la première connexion, des personnages fictifs (Lyse et Corwin,
 validés avec de l'XP à dépenser ; un PNJ resté en création) et une « Table de
-test » sont créés. En local :
+test » sont créés.
+
+Le build d'un aperçu ajoute en plus un exemple de chaque cas de figure
+([`prisma/demo`](prisma/demo)) : fiches en création, rouvertes, d'avant le
+journal d'XP, avec écart, éléments rayés, textes très longs, fiches cachées ou
+partagées, tables de jeu, tables d'aléatoire, catalogue et whitelist. Le nom
+de chaque fiche dit le cas qu'elle montre. Ce qui existe déjà n'est jamais
+modifié ; ce qui a été supprimé revient au build suivant. En local, après
+`pnpm prisma:seed` :
 
 ```bash
 pnpm prisma:seed-test
 ```
+
+Rien de tout cela ne peut arriver en production : le dossier n'est pas dans
+l'image Docker, et le script refuse toute base qui n'est ni locale, ni chez
+Neon ([`guard.ts`](prisma/demo/guard.ts)). Un nouveau cas à montrer s'ajoute
+dans `prisma/demo/sheets.ts` ou `catalog.ts`.
 
 ### Serveur Hono
 
