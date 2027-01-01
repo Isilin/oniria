@@ -78,7 +78,7 @@ et testées avec des fiches réelles du tableur
 | Corps / Esprit / Âme                      | somme des 4 caractères / 5                                                               |
 | Coût XP d'un caractère                    | 1 par point jusqu'à 25, 2 jusqu'à 50, 4 jusqu'à 75, 8 au-delà                            |
 | Faculté                                   | majeur + min(majeur, mineur)                                                             |
-| Malus d'encombrement                      | encombrement déduit du Coup subtil, de l'Esquive, du Jet et de la Discrétion             |
+| Malus d'encombrement                      | encombrement déduit des Coups subtil et mortel, de l'Esquive, du Jet et de la Discrétion |
 | Marge d'une faculté                       | (majeur − 50) / 5 si majeur > 50, + bonus du Corpus sur le majeur                        |
 | Santé max                                 | Vigueur / 10 + bonus de santé du Corpus ; seuil : Vigueur / 5                            |
 | Équilibre max                             | Entendement / 10 ; seuil : Entendement / 5                                               |

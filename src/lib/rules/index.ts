@@ -491,10 +491,11 @@ export const parseCorpusEffect = (
 /**
  * Facultés qui comptent sur la liberté des mouvements : le malus
  * d'encombrement s'y applique (Mécanismes du conflit ; Discrétion d'après la
- * maîtrise Furtivité : Leurres).
+ * maîtrise Furtivité : Leurres ; Coup mortel au même titre que Coup subtil).
  */
 export const BULK_FACULTIES: ReadonlySet<FacultyKey> = new Set([
   'subtleBlow',
+  'deadlyBlow',
   'dodge',
   'throw',
   'discretion',
